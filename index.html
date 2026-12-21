@@ -164,8 +164,9 @@ body{
 
 .tray-row{
   display:flex;
-  gap:9px;
-  padding:4px 16px 6px;
+  gap:6px;
+  padding:4px 10px 6px;
+  justify-content:center;
   overflow-x:auto;
   overflow-y:hidden;
   scrollbar-width:none;
@@ -177,9 +178,9 @@ body{
 .chip{
   position:relative;
   flex:0 0 auto;
-  width:74px;
-  padding:7px 6px 6px;
-  border-radius:16px;
+  width:46px;
+  padding:5px 4px 4px;
+  border-radius:13px;
   background:var(--panel);
   border:1px solid var(--line);
   display:flex;
@@ -194,18 +195,19 @@ body{
 .chip:active{transform:scale(.94)}
 
 .chip img{
-  width:44px;
-  height:44px;
+  width:32px;
+  height:32px;
   display:block;
   pointer-events:none;
   filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));
 }
 
 .chip .label{
-  font-size:11px;
+  font-size:9px;
   font-weight:600;
   color:#e4d8cb;
   pointer-events:none;
+  line-height:1.5;
 }
 
 .chip.on{
@@ -216,17 +218,17 @@ body{
 
 .chip .badge{
   position:absolute;
-  top:5px;
-  left:5px;
-  min-width:17px;
-  height:17px;
-  padding:0 4px;
+  top:2px;
+  left:2px;
+  min-width:14px;
+  height:14px;
+  padding:0 3px;
   border-radius:999px;
   background:linear-gradient(180deg,#ffc46b,#e08a2b);
   color:#241304;
-  font-size:10.5px;
+  font-size:9px;
   font-weight:800;
-  line-height:17px;
+  line-height:14px;
   text-align:center;
   opacity:0;
   transform:scale(.6);
@@ -879,8 +881,8 @@ const glassMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 1,
   clearcoatRoughness: 0.04,
   transparent: true,
-  opacity: 0.09,
-  envMapIntensity: 1.05,
+  opacity: 0.07,
+  envMapIntensity: 0.9,
   side: THREE.DoubleSide,
   depthWrite: false,
 });
@@ -1271,8 +1273,8 @@ function updateJuiceColor(instant) {
     state.juiceColor.copy(c);
   }
   const t = state.juiceColor;
-  liquidMat.emissive.copy(t).multiplyScalar(0.14);
-  surfaceMat.emissive.copy(t).multiplyScalar(0.1);
+  liquidMat.emissive.copy(t).multiplyScalar(0.26);
+  surfaceMat.emissive.copy(t).multiplyScalar(0.2);
   if (instant) {
     liquidMat.color.copy(t);
     surfaceMat.color.copy(t);
@@ -1348,6 +1350,16 @@ function addFruit(def, sourcePos) {
 
   state.fruits.push({ def });
   syncUI();
+
+  // العصير يعلى فورًا مع اختيار الفاكهة
+  liquid.visible = true;
+  surface.visible = true;
+  {
+    const from = state.level;
+    const goal = targetLevel();
+    tween(0.5, (k) => setLevel(from + (goal - from) * easeOut(k)));
+  }
+  updateJuiceColor(false);
 
   const flyer = buildFruit(def.id);
   const start = sourcePos ? sourcePos.clone() : new THREE.Vector3(0, 1.5, 0.85);
@@ -1555,16 +1567,13 @@ function orderText() {
     .map(([n, c]) => (c > 1 ? n + ' ×' + c : n))
     .join('، ');
   return (
-    'أهلاً 👋
-' +
+    'أهلاً 👋\n' +
     'عايز أطلب: ' +
     (names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.join(' و')) +
-    '
-' +
+    '\n' +
     'الفواكه: ' +
     detail +
-    '
-' +
+    '\n' +
     'من لعبة الخلاط 🥤'
   );
 }
