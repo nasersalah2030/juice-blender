@@ -132,7 +132,7 @@ body{
 
 .hint{
   position:absolute;
-  bottom:6px;
+  top:40px;
   left:50%;
   transform:translateX(-50%);
   padding:7px 14px;
@@ -148,7 +148,7 @@ body{
   pointer-events:none;
 }
 
-.hint.gone{opacity:0;transform:translateX(-50%) translateY(6px)}
+.hint.gone{opacity:0;transform:translateX(-50%) translateY(-6px)}
 
 .counter{
   position:absolute;
@@ -1341,16 +1341,16 @@ blender.add(collarRing);
 
 // ---- press button on the front of the base: دوس هنا عشان تعصر ----
 const pressBtn = new THREE.Group();
-pressBtn.position.set(0, 0.152, 0.512);
+pressBtn.position.set(0, 0.17, 0.55);
 blender.add(pressBtn);
 
-const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.133, 0.03, 40), goldMat);
+const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.16, 0.08, 44), goldMat);
 bezel.rotation.x = Math.PI / 2;
-bezel.position.z = -0.004;
+bezel.position.z = 0.012;
 pressBtn.add(bezel);
 
 const pressRing = new THREE.Mesh(
-  new THREE.TorusGeometry(0.135, 0.0075, 8, 44),
+  new THREE.TorusGeometry(0.163, 0.008, 8, 44),
   new THREE.MeshBasicMaterial({
     color: 0xffc06a,
     transparent: true,
@@ -1359,15 +1359,15 @@ const pressRing = new THREE.Mesh(
     depthWrite: false,
   })
 );
-pressRing.position.z = 0.006;
+pressRing.position.z = 0.05;
 pressBtn.add(pressRing);
 
 const pressCap = new THREE.Group();
 pressBtn.add(pressCap);
 
-const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.106, 0.05, 40), darkBodyMat);
+const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.132, 0.055, 44), darkBodyMat);
 capBody.rotation.x = Math.PI / 2;
-capBody.position.z = 0.016;
+capBody.position.z = 0.062;
 pressCap.add(capBody);
 
 function pressLabelTexture() {
@@ -1399,8 +1399,8 @@ const pressLabelMat = new THREE.MeshStandardMaterial({
   emissive: 0xff8a1e,
   emissiveIntensity: 0.08,
 });
-const pressLabel = new THREE.Mesh(new THREE.CircleGeometry(0.099, 40), pressLabelMat);
-pressLabel.position.z = 0.043;
+const pressLabel = new THREE.Mesh(new THREE.CircleGeometry(0.122, 44), pressLabelMat);
+pressLabel.position.z = 0.0905;
 pressCap.add(pressLabel);
 
 const pressPickables = [bezel, capBody, pressLabel];
@@ -1650,7 +1650,7 @@ function swirlSurfaceTexture() {
   // very faint spiral: only reads as motion while the blades are spinning
   for (let i = 0; i < 5; i++) {
     ctx.beginPath();
-    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.07)';
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.04)';
     ctx.lineWidth = 5;
     for (let a = 0; a < Math.PI * 5; a += 0.06) {
       const r = 6 + a * 8.2 + i * 1.6;
