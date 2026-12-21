@@ -428,6 +428,7 @@ body{
 import * as THREE from 'three';
 
 
+
 /* ------------------------------------------------------------------
    Fruit catalogue
    juice = colour of the blended drink, body = base colour for the chip
@@ -757,6 +758,9 @@ function defOf(id) {
 }
 
 
+
+
+
 /* ================= config ================= */
 const WA_NUMBER = ''; // رقم مؤقت لحد ما يبعت الرقم الصح
 const MAX_FRUITS = 9;
@@ -885,8 +889,8 @@ const glassMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 1,
   clearcoatRoughness: 0.04,
   transparent: true,
-  opacity: 0.08,
-  envMapIntensity: 0.95,
+  opacity: 0.14,
+  envMapIntensity: 1.1,
   side: THREE.DoubleSide,
   depthWrite: false,
 });
@@ -1098,35 +1102,43 @@ function swirlTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#dedede';
+  ctx.fillStyle = '#f4f4f4';
   ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 26; i++) {
-    ctx.beginPath();
-    const y = (i / 26) * 256;
-    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.14)';
-    ctx.lineWidth = 3 + (i % 3);
-    ctx.moveTo(-20, y);
-    ctx.bezierCurveTo(80, y - 12, 170, y + 12, 276, y - 6);
-    ctx.stroke();
+  // soft vertical streaks only: enough to read as movement while spinning,
+  // never a pattern that reads as grain or rings on a still liquid
+  for (let i = 0; i < 40; i++) {
+    const x = Math.random() * 256;
+    const w = 3 + Math.random() * 14;
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    const a = 0.05 + Math.random() * 0.07;
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, `rgba(255,255,255,${a})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, w, 256);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 1);
+  tex.repeat.set(2, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 const swirlTex = swirlTexture();
 
 // liquid body
-const liquidMat = new THREE.MeshStandardMaterial({
+const liquidMat = new THREE.MeshPhysicalMaterial({
   color: 0xffa429,
   map: swirlTex,
-  roughness: 0.45,
+  roughness: 0.12,
   metalness: 0,
+  clearcoat: 1,
+  clearcoatRoughness: 0.05,
   emissive: 0x000000,
   emissiveIntensity: 1,
-  transparent: false,
-  envMapIntensity: 0.5,
+  transparent: true,
+  opacity: 0.86,
+  envMapIntensity: 1.15,
+  depthWrite: false,
 });
 const liquidPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), JAR_BOTTOM + 0.02);
 liquidMat.clippingPlanes = [liquidPlane];
@@ -1144,19 +1156,40 @@ liquid.visible = false;
 blender.add(liquid);
 
 // juice surface
-const surfaceMat = new THREE.MeshStandardMaterial({
+const surfaceMat = new THREE.MeshPhysicalMaterial({
   color: 0xffa429,
-  roughness: 0.5,
+  roughness: 0.08,
   metalness: 0,
+  clearcoat: 1,
+  clearcoatRoughness: 0.03,
   transparent: true,
-  opacity: 0.98,
-  envMapIntensity: 0.35,
+  opacity: 0.92,
+  envMapIntensity: 1.25,
 });
-const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 48), surfaceMat);
+const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 56), surfaceMat);
 surface.rotation.x = -Math.PI / 2;
 surface.renderOrder = 3;
 surface.visible = false;
 blender.add(surface);
+
+// meniscus: the bright lip where the liquid meets the glass.
+// This is the cue that says "liquid level inside a jar" rather than "solid disc".
+const meniscusMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffe2b8,
+  roughness: 0.06,
+  metalness: 0,
+  clearcoat: 1,
+  clearcoatRoughness: 0.02,
+  transparent: true,
+  opacity: 0.42,
+  envMapIntensity: 1.4,
+  depthWrite: false,
+});
+const meniscus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.013, 8, 56), meniscusMat);
+meniscus.rotation.x = -Math.PI / 2;
+meniscus.renderOrder = 4;
+meniscus.visible = false;
+blender.add(meniscus);
 
 // swirl pattern on the juice surface + the dark eye of the vortex
 function swirlSurfaceTexture() {
@@ -1298,10 +1331,11 @@ function updateJuiceColor(instant) {
     state.juiceColor.copy(c);
   }
   const t = state.juiceColor;
-  liquidMat.emissive.copy(t).multiplyScalar(0.16);
-  surfaceMat.emissive.copy(t).multiplyScalar(0.1);
+  liquidMat.emissive.copy(t).multiplyScalar(0.05);
+  surfaceMat.emissive.copy(t).multiplyScalar(0.04);
   juiceLight.color.copy(t);
-  juiceLight.intensity = state.fruits.length ? 1.15 : 0;
+  juiceLight.intensity = state.fruits.length ? 0.5 : 0;
+  meniscusMat.color.copy(t).lerp(new THREE.Color(0xffffff), 0.45);
   if (instant) {
     liquidMat.color.copy(t);
     surfaceMat.color.copy(t);
@@ -1322,6 +1356,8 @@ function setLevel(h) {
   state.surfaceR = r;
   surface.scale.setScalar(r);
   surface.position.y = y + 0.0015;
+  meniscus.scale.set(r * 0.995, r * 0.995, 1);
+  meniscus.position.y = y + 0.004;
   juiceLight.position.y = JAR_BOTTOM + hh * 0.62;
   eye.position.y = y + 0.006;
   ripple.position.y = y + 0.012;
@@ -1385,6 +1421,7 @@ function addFruit(def, sourcePos) {
   // العصير يعلى فورًا مع اختيار الفاكهة
   liquid.visible = true;
   surface.visible = true;
+  meniscus.visible = true;
   {
     const from = state.level;
     const goal = targetLevel();
@@ -1433,6 +1470,7 @@ function addFruit(def, sourcePos) {
           }
           liquid.visible = true;
           surface.visible = true;
+          meniscus.visible = true;
           const goal = targetLevel();
           const from = state.level;
           tween(0.4, (k3) => setLevel(from + (goal - from) * easeOut(k3)));
@@ -1579,6 +1617,7 @@ function resetAll() {
   setLevel(0.02);
   liquid.visible = false;
   surface.visible = false;
+  meniscus.visible = false;
   bubbles.forEach((b) => (b.visible = false));
   eye.visible = false;
   eyeMat.opacity = 0;
@@ -1805,7 +1844,11 @@ function animate() {
     d.scale.setScalar(Math.max(0.1, d.userData.life * 1.5));
   });
 
-  if (surface.visible) surface.scale.setScalar((state.surfaceR || 0.35) * (1 + Math.sin(t * 2.2) * 0.005));
+  if (surface.visible) {
+    const sr = (state.surfaceR || 0.35) * (1 + Math.sin(t * 2.2) * 0.005);
+    surface.scale.setScalar(sr);
+    meniscus.scale.set(sr * 0.995, sr * 0.995, 1);
+  }
 
   rim.intensity = 8.4 + Math.sin(t * 3.1) * 0.6 + Math.sin(t * 7.7) * 0.4;
 
