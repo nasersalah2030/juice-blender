@@ -164,8 +164,9 @@ body{
 
 .tray-row{
   display:flex;
-  gap:9px;
-  padding:4px 16px 6px;
+  gap:6px;
+  padding:4px 10px 6px;
+  justify-content:center;
   overflow-x:auto;
   overflow-y:hidden;
   scrollbar-width:none;
@@ -177,9 +178,9 @@ body{
 .chip{
   position:relative;
   flex:0 0 auto;
-  width:74px;
-  padding:7px 6px 6px;
-  border-radius:16px;
+  width:46px;
+  padding:5px 4px 4px;
+  border-radius:13px;
   background:var(--panel);
   border:1px solid var(--line);
   display:flex;
@@ -194,18 +195,19 @@ body{
 .chip:active{transform:scale(.94)}
 
 .chip img{
-  width:44px;
-  height:44px;
+  width:32px;
+  height:32px;
   display:block;
   pointer-events:none;
   filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));
 }
 
 .chip .label{
-  font-size:11px;
+  font-size:9px;
   font-weight:600;
   color:#e4d8cb;
   pointer-events:none;
+  line-height:1.5;
 }
 
 .chip.on{
@@ -216,17 +218,17 @@ body{
 
 .chip .badge{
   position:absolute;
-  top:5px;
-  left:5px;
-  min-width:17px;
-  height:17px;
-  padding:0 4px;
+  top:2px;
+  left:2px;
+  min-width:14px;
+  height:14px;
+  padding:0 3px;
   border-radius:999px;
   background:linear-gradient(180deg,#ffc46b,#e08a2b);
   color:#241304;
-  font-size:10.5px;
+  font-size:9px;
   font-weight:800;
-  line-height:17px;
+  line-height:14px;
   text-align:center;
   opacity:0;
   transform:scale(.6);
@@ -879,8 +881,8 @@ const glassMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 1,
   clearcoatRoughness: 0.04,
   transparent: true,
-  opacity: 0.09,
-  envMapIntensity: 1.05,
+  opacity: 0.07,
+  envMapIntensity: 0.9,
   side: THREE.DoubleSide,
   depthWrite: false,
 });
@@ -1087,12 +1089,12 @@ function swirlTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#808080';
+  ctx.fillStyle = '#dedede';
   ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 26; i++) {
     ctx.beginPath();
     const y = (i / 26) * 256;
-    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.18)';
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.14)';
     ctx.lineWidth = 3 + (i % 3);
     ctx.moveTo(-20, y);
     ctx.bezierCurveTo(80, y - 12, 170, y + 12, 276, y - 6);
@@ -1125,11 +1127,11 @@ blender.add(liquid);
 // juice surface
 const surfaceMat = new THREE.MeshStandardMaterial({
   color: 0xffa429,
-  roughness: 0.16,
+  roughness: 0.3,
   metalness: 0,
   transparent: true,
   opacity: 0.98,
-  envMapIntensity: 1.1,
+  envMapIntensity: 0.8,
 });
 const surface = new THREE.Mesh(new THREE.CircleGeometry(0.442, 40), surfaceMat);
 surface.rotation.x = -Math.PI / 2;
@@ -1142,7 +1144,7 @@ function swirlSurfaceTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#b9b9b9';
+  ctx.fillStyle = '#dcdcdc';
   ctx.fillRect(0, 0, 256, 256);
   ctx.translate(128, 128);
   for (let i = 0; i < 7; i++) {
@@ -1271,8 +1273,8 @@ function updateJuiceColor(instant) {
     state.juiceColor.copy(c);
   }
   const t = state.juiceColor;
-  liquidMat.emissive.copy(t).multiplyScalar(0.14);
-  surfaceMat.emissive.copy(t).multiplyScalar(0.1);
+  liquidMat.emissive.copy(t).multiplyScalar(0.26);
+  surfaceMat.emissive.copy(t).multiplyScalar(0.2);
   if (instant) {
     liquidMat.color.copy(t);
     surfaceMat.color.copy(t);
@@ -1287,7 +1289,10 @@ function updateJuiceColor(instant) {
 
 function setLevel(h) {
   const hh = Math.max(0.001, h);
-  liquid.scale.y = hh;
+  const tt = Math.min(1, hh / (JAR_TOP - JAR_BOTTOM));
+  const rr = (0.34 + Math.pow(tt, 0.7) * 0.095) / 0.44;
+  liquid.scale.set(rr, hh, rr);
+  surface.scale.setScalar(rr);
   liquid.position.y = JAR_BOTTOM + hh / 2;
   surface.position.y = JAR_BOTTOM + hh + 0.002;
   eye.position.y = JAR_BOTTOM + hh + 0.006;
@@ -1348,6 +1353,16 @@ function addFruit(def, sourcePos) {
 
   state.fruits.push({ def });
   syncUI();
+
+  // العصير يعلى فورًا مع اختيار الفاكهة
+  liquid.visible = true;
+  surface.visible = true;
+  {
+    const from = state.level;
+    const goal = targetLevel();
+    tween(0.5, (k) => setLevel(from + (goal - from) * easeOut(k)));
+  }
+  updateJuiceColor(false);
 
   const flyer = buildFruit(def.id);
   const start = sourcePos ? sourcePos.clone() : new THREE.Vector3(0, 1.5, 0.85);
