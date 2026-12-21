@@ -285,6 +285,20 @@ body{
   box-shadow:0 10px 26px rgba(31,174,87,.24), inset 0 1px 0 rgba(255,255,255,.4);
 }
 
+.btn.whatsapp:disabled{
+  opacity:.42;
+  box-shadow:none;
+  cursor:default;
+}
+.order-note{
+  margin:8px 0 2px;
+  font-size:12.5px;
+  line-height:1.5;
+  text-align:center;
+  color:#c9b7a4;
+}
+.order-note[hidden]{display:none}
+
 /* ---------- result sheet ---------- */
 .sheet{
   position:fixed;
@@ -410,7 +424,8 @@ body{
       </div>
     </div>
     <ul class="cup-list" id="cupList"></ul>
-    <button id="order" class="btn whatsapp">اطلب على واتساب</button>
+    <button id="order" class="btn whatsapp" disabled>اطلب على واتساب</button>
+    <p class="order-note" id="orderNote">الطلب هيتفعّل بعد ما نحدد رقم المحل</p>
     <button id="again" class="btn ghost wide">اخلط كوب تاني</button>
   </div>
 </div>
@@ -762,7 +777,9 @@ function defOf(id) {
 
 
 /* ================= config ================= */
-const WA_NUMBER = ''; // رقم مؤقت لحد ما يبعت الرقم الصح
+// رقم المحل — سايبه فاضي بالعمد: مفيش أي طلب بيتبعت قبل ما يتحط رقم.
+// لما يتحط الرقم هنا (بصيغة دولية من غير +) الزرار بيتفعّل لوحده.
+const WHATSAPP_NUMBER = '';
 const MAX_FRUITS = 9;
 
 const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -788,6 +805,7 @@ const cupSubEl = document.getElementById('cupSub');
 const cupListEl = document.getElementById('cupList');
 const swatchEl = document.getElementById('swatch');
 const orderBtn = document.getElementById('order');
+const orderNote = document.getElementById('orderNote');
 const againBtn = document.getElementById('again');
 
 /* ================= renderer ================= */
@@ -1659,12 +1677,15 @@ function orderText() {
 }
 
 function openWhatsApp() {
-  window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(orderText()), '_blank', 'noopener');
+  if (!WHATSAPP_NUMBER) return; // مفيش رقم = مفيش طلب
+  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(orderText()), '_blank', 'noopener');
 }
 
 /* ================= events ================= */
 blendBtn.addEventListener('click', startBlend);
 resetBtn.addEventListener('click', resetAll);
+orderBtn.disabled = !WHATSAPP_NUMBER;
+orderNote.hidden = !!WHATSAPP_NUMBER;
 orderBtn.addEventListener('click', openWhatsApp);
 againBtn.addEventListener('click', () => {
   hideSheet();
