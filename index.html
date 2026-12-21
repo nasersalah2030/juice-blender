@@ -58,7 +58,29 @@ body{
 .top{
   padding:12px 20px 0;
   flex:0 0 auto;
+  position:relative;
 }
+
+.mute{
+  position:absolute;
+  top:10px;
+  left:14px;
+  width:32px;
+  height:32px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:var(--panel);
+  color:#e6d8c8;
+  cursor:pointer;
+  transition:transform .14s ease, background .2s ease, color .2s ease;
+}
+.mute:active{transform:scale(.92)}
+.mute .slash{opacity:0;transition:opacity .18s ease}
+.mute.muted{color:#8d7a6b}
+.mute.muted .slash{opacity:1}
+.mute.muted .wave{opacity:0}
 
 .brand{
   display:flex;
@@ -164,22 +186,25 @@ body{
 
 .tray-row{
   display:flex;
-  gap:6px;
-  padding:4px 10px 6px;
-  justify-content:center;
+  gap:5px;
+  padding:4px 12px 6px;
+  justify-content:flex-start;
   overflow-x:auto;
   overflow-y:hidden;
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
   scroll-snap-type:x proximity;
+  scroll-padding-inline:12px;
+  -webkit-mask-image:linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  mask-image:linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
 }
 .tray-row::-webkit-scrollbar{display:none}
 
 .chip{
   position:relative;
   flex:0 0 auto;
-  width:46px;
-  padding:5px 4px 4px;
+  width:43px;
+  padding:4px 3px 3px;
   border-radius:13px;
   background:var(--panel);
   border:1px solid var(--line);
@@ -195,15 +220,15 @@ body{
 .chip:active{transform:scale(.94)}
 
 .chip img{
-  width:32px;
-  height:32px;
+  width:29px;
+  height:29px;
   display:block;
   pointer-events:none;
   filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));
 }
 
 .chip .label{
-  font-size:9px;
+  font-size:8.5px;
   font-weight:600;
   color:#e4d8cb;
   pointer-events:none;
@@ -380,6 +405,13 @@ body{
 <body>
 <div id="app">
   <header class="top">
+    <button id="mute" class="mute" type="button" aria-label="كتم الصوت" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+        <path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor"/>
+        <path class="wave" d="M16.2 8.6a4.6 4.6 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <path class="slash" d="M4.5 4.5l15 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </button>
     <div class="brand"><span class="dot"></span><span>عصير حربي</span></div>
     <h1>خلّاط العصير</h1>
     <p class="sub">اختار الفواكه، نزّلها في الخلاط، ولما تخلص ابعت طلبك على واتساب.</p>
@@ -446,6 +478,9 @@ const FRUIT_DEFS = [
   { id: 'apple',      name: 'تفاح',    juice: 0xe6c14b },
   { id: 'guava',      name: 'جوافة',   juice: 0xe8738d },
   { id: 'lemon',      name: 'ليمون',   juice: 0xf2dd4a },
+  { id: 'watermelon', name: 'بطيخ',    juice: 0xf2534a },
+  { id: 'grapes',     name: 'عنب',     juice: 0x8d4aa0 },
+  { id: 'pineapple',  name: 'أناناس',  juice: 0xf0c23a },
 ];
 
 /* ------------------------------------------------------------------
@@ -459,6 +494,15 @@ function noise3(x, y, z) {
     Math.sin(x * 9.7 - y * 3.1 + z * 6.7) * 0.35 +
     Math.sin(x * 17.3 + y * 11.1 - z * 8.9) * 0.15
   );
+}
+
+function solidMat(hex, roughness = 0.4) {
+  return new THREE.MeshStandardMaterial({
+    color: hex,
+    roughness,
+    metalness: 0.02,
+    envMapIntensity: 0.9,
+  });
 }
 
 function bodyMat(roughness = 0.45) {
@@ -733,6 +777,100 @@ function buildLemon() {
   return g;
 }
 
+
+function buildWatermelon() {
+  const g = new THREE.Group();
+  const geo = blob(40, 28, (n, v, c) => {
+    // vertical stripes around the fruit
+    const ang = Math.atan2(n.z, n.x);
+    const stripe = 0.5 + 0.5 * Math.sin(ang * 11);
+    const dark = new THREE.Color(0x1d5b2b);
+    const light = new THREE.Color(0x4c9c46);
+    c.copy(dark).lerp(light, Math.pow(stripe, 0.55));
+    c.lerp(new THREE.Color(0x74b85c), clamp01(n.y * 0.5 + 0.3) * 0.22);
+    const bump = 1 + noise3(n.x * 3, n.y * 3, n.z * 3) * 0.008;
+    return 0.158 * bump;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.44));
+  mesh.scale.set(1.12, 0.94, 1.0);
+  mesh.rotation.z = 0.16;
+  g.add(mesh);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.035, 7), stemMat());
+  stem.position.set(-0.01, 0.16, 0);
+  stem.rotation.z = 0.2;
+  g.add(stem);
+  return g;
+}
+
+function buildGrapes() {
+  const g = new THREE.Group();
+  const berry = new THREE.SphereGeometry(1, 12, 10);
+  const rows = [
+    { y: 0.115, n: 3, r: 0.052 },
+    { y: 0.045, n: 5, r: 0.082 },
+    { y: -0.03, n: 5, r: 0.075 },
+    { y: -0.095, n: 4, r: 0.05 },
+    { y: -0.145, n: 1, r: 0 },
+  ];
+  rows.forEach((row, ri) => {
+    for (let i = 0; i < row.n; i++) {
+      const a = (i / row.n) * Math.PI * 2 + ri * 0.7;
+      const m = new THREE.Mesh(berry, solidMat(ri % 2 ? 0x7d3c96 : 0x9a51b3, 0.3));
+      const s = 0.036 + Math.random() * 0.006;
+      m.scale.setScalar(s);
+      m.position.set(
+        Math.cos(a) * row.r,
+        row.y + (Math.random() - 0.5) * 0.014,
+        Math.sin(a) * row.r
+      );
+      g.add(m);
+    }
+  });
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.06, 7), stemMat());
+  stem.position.set(0, 0.165, 0);
+  g.add(stem);
+
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), leafMat());
+  leaf.scale.set(1.5, 0.16, 0.8);
+  leaf.position.set(0.055, 0.175, 0.01);
+  leaf.rotation.set(0.2, 0.4, -0.5);
+  g.add(leaf);
+  return g;
+}
+
+function buildPineapple() {
+  const g = new THREE.Group();
+  const geo = blob(34, 28, (n, v, c) => {
+    // diamond grid of scales
+    const u = Math.atan2(n.z, n.x);
+    const lat = Math.asin(Math.max(-1, Math.min(1, n.y)));
+    const k = Math.sin(u * 9) * Math.sin(lat * 11);
+    const base = new THREE.Color(0xe3ab2c);
+    const deep = new THREE.Color(0x9c6f18);
+    c.copy(base).lerp(deep, k > 0 ? 0.5 : 0.06);
+    const bump = 1 + noise3(n.x * 5, n.y * 5, n.z * 5) * 0.012;
+    return 0.135 * bump;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.55));
+  mesh.scale.set(1, 1.35, 1);
+  g.add(mesh);
+
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.125, 6), leafMat());
+    leaf.position.set(Math.cos(a) * 0.036, 0.205, Math.sin(a) * 0.036);
+    leaf.rotation.z = -Math.cos(a) * 0.34;
+    leaf.rotation.x = Math.sin(a) * 0.34;
+    g.add(leaf);
+  }
+  const crown = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.15, 6), leafMat());
+  crown.position.set(0, 0.225, 0);
+  g.add(crown);
+  return g;
+}
+
 const BUILDERS = {
   orange: buildOrange,
   mango: buildMango,
@@ -741,6 +879,9 @@ const BUILDERS = {
   apple: buildApple,
   guava: buildGuava,
   lemon: buildLemon,
+  watermelon: buildWatermelon,
+  grapes: buildGrapes,
+  pineapple: buildPineapple,
 };
 
 function buildFruit(id) {
@@ -773,6 +914,205 @@ const MAX_FRUITS = 9;
 
 const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 const ar = (n) => String(n).replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+
+/* ================= audio — كله متولّد بالكود، مفيش ملفات صوت ================= */
+const audio = {
+  ctx: null,
+  master: null,
+  noiseBuf: null,
+  motorNodes: null,
+  muted: localStorage.getItem('juice.muted') === '1',
+
+  ready() {
+    if (this.ctx) return this.ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      this.ctx = new AC();
+    } catch (e) {
+      return null;
+    }
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.85;
+    this.master.connect(this.ctx.destination);
+    const len = Math.floor(this.ctx.sampleRate * 1.2);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuf = buf;
+    return this.ctx;
+  },
+
+  // المتصفحات على الموبايل بتفتح الصوت بعد لمسة من المستخدم بس
+  unlock() {
+    const ctx = this.ready();
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  },
+
+  setMuted(m) {
+    this.muted = m;
+    localStorage.setItem('juice.muted', m ? '1' : '0');
+    if (this.master) this.master.gain.value = m ? 0 : 0.85;
+  },
+
+  click() {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(330, t);
+    o.frequency.exponentialRampToValueAtTime(115, t + 0.07);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.24, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(g);
+    g.connect(this.master);
+    o.start(t);
+    o.stop(t + 0.15);
+
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2300;
+    bp.Q.value = 0.9;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.13, t);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    n.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.master);
+    n.start(t);
+    n.stop(t + 0.06);
+  },
+
+  motorStart() {
+    const ctx = this.ready();
+    if (!ctx || this.motorNodes) return;
+    const t = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.17, t + 0.4);
+    out.connect(this.master);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(520, t);
+    lp.frequency.linearRampToValueAtTime(900, t + 0.6);
+    lp.Q.value = 1.1;
+    lp.connect(out);
+
+    const oscs = [];
+    [[64, 'sawtooth', 0.5], [97, 'sawtooth', 0.28], [131, 'square', 0.1]].forEach(([f, type, gv]) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      const og = ctx.createGain();
+      og.gain.value = gv;
+      o.connect(og);
+      og.connect(lp);
+      o.start(t);
+      oscs.push(o);
+    });
+
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 12;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 7;
+    lfo.connect(lfoGain);
+    lfoGain.connect(oscs[0].frequency);
+    lfo.start(t);
+
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1500;
+    bp.Q.value = 0.7;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.09;
+    n.connect(bp);
+    bp.connect(ng);
+    ng.connect(out);
+    n.start(t);
+
+    this.motorNodes = { out, oscs: oscs.concat(lfo), noise: n };
+  },
+
+  motorStop() {
+    if (!this.motorNodes || !this.ctx) return;
+    const { out, oscs, noise } = this.motorNodes;
+    this.motorNodes = null;
+    const t = this.ctx.currentTime;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    setTimeout(() => {
+      try {
+        oscs.forEach((o) => o.stop());
+        noise.stop();
+      } catch (e) {}
+    }, 460);
+  },
+
+  finish() {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // صب العصير: هوا بيملأ الكوب
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'lowpass';
+    bp.frequency.setValueAtTime(420, t);
+    bp.frequency.exponentialRampToValueAtTime(2600, t + 0.32);
+    bp.frequency.exponentialRampToValueAtTime(500, t + 0.8);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.exponentialRampToValueAtTime(0.16, t + 0.12);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+    n.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.master);
+    n.start(t);
+    n.stop(t + 0.9);
+
+    // نقطتين وقعوا في الكوب
+    [0.42, 0.62].forEach((d, i) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520 - i * 90, t + d);
+      o.frequency.exponentialRampToValueAtTime(180 - i * 30, t + d + 0.12);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.14, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.18);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t + d);
+      o.stop(t + d + 0.2);
+    });
+  },
+};
+
+const muteBtn = document.getElementById('mute');
+function syncMute() {
+  muteBtn.classList.toggle('muted', audio.muted);
+  muteBtn.setAttribute('aria-pressed', audio.muted ? 'true' : 'false');
+  muteBtn.setAttribute('aria-label', audio.muted ? 'تشغيل الصوت' : 'كتم الصوت');
+}
+syncMute();
+muteBtn.addEventListener('click', () => {
+  audio.unlock();
+  audio.setMuted(!audio.muted);
+  syncMute();
+  if (!audio.muted) audio.click();
+});
+document.addEventListener('pointerdown', () => audio.unlock(), { once: true, passive: true });
 
 const BASE_TOP = 0.34;   // سطح قاعدة الخلاط
 const JAR_TOP = 1.58;    // فتحة الجرّة
@@ -999,11 +1339,113 @@ collarRing.rotation.x = Math.PI / 2;
 collarRing.position.y = BASE_TOP + 0.006;
 blender.add(collarRing);
 
-// knob
-const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.026, 24), goldMat);
-knob.rotation.x = Math.PI / 2;
-knob.position.set(0, 0.12, 0.585);
-blender.add(knob);
+// ---- press button on the front of the base: دوس هنا عشان تعصر ----
+const pressBtn = new THREE.Group();
+pressBtn.position.set(0, 0.152, 0.512);
+blender.add(pressBtn);
+
+const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.133, 0.03, 40), goldMat);
+bezel.rotation.x = Math.PI / 2;
+bezel.position.z = -0.004;
+pressBtn.add(bezel);
+
+const pressRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.135, 0.0075, 8, 44),
+  new THREE.MeshBasicMaterial({
+    color: 0xffc06a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+);
+pressRing.position.z = 0.006;
+pressBtn.add(pressRing);
+
+const pressCap = new THREE.Group();
+pressBtn.add(pressCap);
+
+const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.106, 0.05, 40), darkBodyMat);
+capBody.rotation.x = Math.PI / 2;
+capBody.position.z = 0.016;
+pressCap.add(capBody);
+
+function pressLabelTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 104, 10, 128, 128, 128);
+  g.addColorStop(0, '#ffcf85');
+  g.addColorStop(0.55, '#e08a2b');
+  g.addColorStop(1, '#8a4a10');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(128, 128, 126, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#2a1404';
+  ctx.font = '800 86px Cairo, "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('اعصر', 128, 134);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+const pressLabelMat = new THREE.MeshStandardMaterial({
+  map: pressLabelTexture(),
+  roughness: 0.34,
+  metalness: 0.05,
+  emissive: 0xff8a1e,
+  emissiveIntensity: 0.08,
+});
+const pressLabel = new THREE.Mesh(new THREE.CircleGeometry(0.099, 40), pressLabelMat);
+pressLabel.position.z = 0.043;
+pressCap.add(pressLabel);
+
+const pressPickables = [bezel, capBody, pressLabel];
+let pressing = 0;
+
+function pressBlender() {
+  audio.unlock();
+  audio.click();
+  pressing = 1;
+  // push the cap in and let it spring back
+  tween(
+    0.085,
+    (k) => {
+      pressCap.position.z = -0.026 * k;
+      pressLabelMat.emissiveIntensity = 0.08 + 0.85 * k;
+      pressRing.material.opacity = 0.75 * k;
+    },
+    () => {
+      tween(
+        0.22,
+        (k) => {
+          pressCap.position.z = -0.026 * (1 - k);
+          pressLabelMat.emissiveIntensity = 0.93 * (1 - k) + 0.08;
+          pressRing.material.opacity = 0.75 * (1 - k);
+          pressRing.scale.setScalar(1 + 0.35 * k);
+        },
+        () => {
+          pressRing.scale.setScalar(1);
+          pressRing.material.opacity = 0;
+          pressing = 0;
+        }
+      );
+    }
+  );
+  if (!state.fruits.length) {
+    hintEl.classList.remove('gone');
+    hintEl.textContent = 'اختار فاكهة الأول، وبعدين دوس على زرار الخلاط';
+    setTimeout(() => {
+      hintEl.textContent = 'دوس على أي فاكهة عشان تنزل في الخلاط';
+      if (state.fruits.length) hintEl.classList.add('gone');
+    }, 2600);
+    return;
+  }
+  startBlend();
+}
 
 // jar shell
 const JAR_SEG = 24;
@@ -1301,13 +1743,14 @@ const displayFruits = [];
 const pickables = [];
 
 (function layoutFruits() {
-  const angles = [-70, -46.6, -23.3, 0, 23.3, 46.6, 70];
+  // arc leaves the middle-front free so the blender's press button stays visible
+  const angles = [-88, -71, -54, -37, -20, 20, 37, 54, 71, 88];
   FRUIT_DEFS.forEach((def, i) => {
     const g = buildFruit(def.id);
-    const a = THREE.MathUtils.degToRad(angles[i]);
-    const radius = 0.88;
+    const a = THREE.MathUtils.degToRad(angles[i % angles.length]);
+    const radius = 0.86 + (i % 2) * 0.14;
     g.position.set(Math.sin(a) * radius, 0, Math.cos(a) * radius * 0.6 + 0.3);
-    g.scale.setScalar(0.92);
+    g.scale.setScalar(0.8);
     g.rotation.y = -a * 0.8 + (Math.random() - 0.5) * 0.4;
 
     const box = new THREE.Box3().setFromObject(g);
@@ -1462,6 +1905,8 @@ function addFruit(def, sourcePos) {
       flyer.position.lerpVectors(start, apex, e);
       flyer.position.y += Math.sin(Math.PI * k) * 0.2;
       flyer.rotation.z = Math.sin(k * Math.PI) * 0.8;
+      flyer.rotation.x = k * 1.5;
+      flyer.rotation.y = k * 2.4;
       flyer.scale.setScalar(0.85 + 0.1 * Math.sin(Math.PI * k));
     },
     () => {
@@ -1472,6 +1917,8 @@ function addFruit(def, sourcePos) {
           flyer.position.lerpVectors(apex, landing, easeIn(k2));
           flyer.scale.setScalar(0.95 - 0.28 * k2);
           flyer.rotation.z += 0.14;
+          flyer.rotation.x += 0.1;
+          flyer.rotation.y += 0.16;
         },
         () => {
           splash(landing);
@@ -1523,6 +1970,7 @@ function buildTray(thumbs) {
       `<img src="${thumbs[def.id] || ''}" alt="" />` +
       `<span class="label">${def.name}</span>`;
     chip.addEventListener('click', () => {
+      if (chip.scrollIntoView) chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
       const df = displayFruits.find((f) => f.userData.def.id === def.id);
       addFruit(def, df ? df.position.clone().add(new THREE.Vector3(0, 0.2, 0)) : null);
       if (df) df.userData.pop = 1;
@@ -1566,6 +2014,7 @@ function startBlend() {
   }
   state.blending = true;
   state.blendStart = gameTime;
+  audio.motorStart();
   blendBtn.disabled = true;
   resetBtn.disabled = true;
   blendBtn.textContent = 'بيعصر…';
@@ -1577,6 +2026,8 @@ function startBlend() {
 }
 
 function finishBlend() {
+  audio.motorStop();
+  audio.finish();
   state.blending = false;
   state.resultShown = true;
   blendBtn.textContent = 'اعصر';
@@ -1627,6 +2078,7 @@ function hideSheet() {
 }
 
 function resetAll() {
+  audio.motorStop();
   state.fruits = [];
   state.resultShown = false;
   state.blending = false;
@@ -1700,7 +2152,12 @@ stage.addEventListener('pointerup', (e) => {
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+  const btnHits = raycaster.intersectObjects(pressPickables, true);
   const hits = raycaster.intersectObjects(pickables, true);
+  if (btnHits.length && (!hits.length || btnHits[0].distance <= hits[0].distance)) {
+    pressBlender();
+    return;
+  }
   if (!hits.length) return;
 
   let obj = hits[0].object;
@@ -1862,6 +2319,12 @@ function animate() {
     d.scale.setScalar(Math.max(0.1, d.userData.life * 1.5));
   });
 
+  // idle invitation: the press button breathes while there is something to blend
+  if (!pressing) {
+    const ready = state.fruits.length > 0 && !state.blending;
+    pressRing.material.opacity = ready ? 0.09 + 0.07 * (0.5 + 0.5 * Math.sin(t * 3.2)) : 0;
+    pressLabelMat.emissiveIntensity = ready ? 0.1 + 0.09 * (0.5 + 0.5 * Math.sin(t * 3.2)) : 0.08;
+  }
   if (surface.visible) {
     const sr = (state.surfaceR || 0.35) * (1 + Math.sin(t * 2.2) * 0.005);
     surface.scale.setScalar(sr);
