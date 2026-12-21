@@ -1121,12 +1121,12 @@ const swirlTex = swirlTexture();
 const liquidMat = new THREE.MeshStandardMaterial({
   color: 0xffa429,
   map: swirlTex,
-  roughness: 0.32,
+  roughness: 0.45,
   metalness: 0,
   emissive: 0x000000,
   emissiveIntensity: 1,
   transparent: false,
-  envMapIntensity: 0.8,
+  envMapIntensity: 0.5,
 });
 const liquidPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), JAR_BOTTOM + 0.02);
 liquidMat.clippingPlanes = [liquidPlane];
@@ -1146,11 +1146,11 @@ blender.add(liquid);
 // juice surface
 const surfaceMat = new THREE.MeshStandardMaterial({
   color: 0xffa429,
-  roughness: 0.3,
+  roughness: 0.5,
   metalness: 0,
   transparent: true,
   opacity: 0.98,
-  envMapIntensity: 0.8,
+  envMapIntensity: 0.35,
 });
 const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 48), surfaceMat);
 surface.rotation.x = -Math.PI / 2;
@@ -1298,10 +1298,10 @@ function updateJuiceColor(instant) {
     state.juiceColor.copy(c);
   }
   const t = state.juiceColor;
-  liquidMat.emissive.copy(t).multiplyScalar(0.3);
-  surfaceMat.emissive.copy(t).multiplyScalar(0.22);
+  liquidMat.emissive.copy(t).multiplyScalar(0.16);
+  surfaceMat.emissive.copy(t).multiplyScalar(0.1);
   juiceLight.color.copy(t);
-  juiceLight.intensity = state.fruits.length ? 2.1 : 0;
+  juiceLight.intensity = state.fruits.length ? 1.15 : 0;
   if (instant) {
     liquidMat.color.copy(t);
     surfaceMat.color.copy(t);
