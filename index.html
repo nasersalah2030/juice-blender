@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="خلاط العصير" />
-<meta name="description" content="لعبة خلاط عصير ثري دي: اختار الفواكه، اعصرها، واطلب كوبك على واتساب." />
-<title>خلاط العصير</title>
+<meta name="apple-mobile-web-app-title" content="عصير حربي" />
+<meta name="description" content="عصير حربي — لعبة خلاط عصير ثري دي: اختار الفواكه، اعصرها، واطلب كوبك على واتساب." />
+<title>عصير حربي — خلّاط العصير</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -290,15 +290,6 @@ body{
   box-shadow:none;
   cursor:default;
 }
-.order-note{
-  margin:8px 0 2px;
-  font-size:12.5px;
-  line-height:1.5;
-  text-align:center;
-  color:#c9b7a4;
-}
-.order-note[hidden]{display:none}
-
 /* ---------- result sheet ---------- */
 .sheet{
   position:fixed;
@@ -389,7 +380,7 @@ body{
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="dot"></span><span>عصير طازة</span></div>
+    <div class="brand"><span class="dot"></span><span>عصير حربي</span></div>
     <h1>خلّاط العصير</h1>
     <p class="sub">اختار الفواكه، نزّلها في الخلاط، ولما تخلص ابعت طلبك على واتساب.</p>
   </header>
@@ -425,7 +416,6 @@ body{
     </div>
     <ul class="cup-list" id="cupList"></ul>
     <button id="order" class="btn whatsapp" disabled>اطلب على واتساب</button>
-    <p class="order-note" id="orderNote">الطلب هيتفعّل بعد ما نحدد رقم المحل</p>
     <button id="again" class="btn ghost wide">اخلط كوب تاني</button>
   </div>
 </div>
@@ -777,9 +767,8 @@ function defOf(id) {
 
 
 /* ================= config ================= */
-// رقم المحل — سايبه فاضي بالعمد: مفيش أي طلب بيتبعت قبل ما يتحط رقم.
-// لما يتحط الرقم هنا (بصيغة دولية من غير +) الزرار بيتفعّل لوحده.
-const WHATSAPP_NUMBER = '';
+// رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
+const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
 const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -805,7 +794,6 @@ const cupSubEl = document.getElementById('cupSub');
 const cupListEl = document.getElementById('cupList');
 const swatchEl = document.getElementById('swatch');
 const orderBtn = document.getElementById('order');
-const orderNote = document.getElementById('orderNote');
 const againBtn = document.getElementById('again');
 
 /* ================= renderer ================= */
@@ -1685,7 +1673,6 @@ function openWhatsApp() {
 blendBtn.addEventListener('click', startBlend);
 resetBtn.addEventListener('click', resetAll);
 orderBtn.disabled = !WHATSAPP_NUMBER;
-orderNote.hidden = !!WHATSAPP_NUMBER;
 orderBtn.addEventListener('click', openWhatsApp);
 againBtn.addEventListener('click', () => {
   hideSheet();
