@@ -1,0 +1,1801 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0806" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="خلاط العصير" />
+<meta name="description" content="لعبة خلاط عصير ثري دي: اختار الفواكه، اعصرها، واطلب كوبك على واتساب." />
+<title>خلاط العصير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg-0:#0b0806;
+  --panel:rgba(255,255,255,.055);
+  --panel-2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.10);
+  --gold:#f2b356;
+  --gold-deep:#e08a2b;
+  --text:#f7f0e7;
+  --muted:#a8968a;
+  --wa:#25d366;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+html,body{
+  height:100%;
+  margin:0;
+}
+
+body{
+  background:
+    radial-gradient(120% 62% at 50% -6%, #3a2415 0%, #1b120c 42%, #0b0806 78%),
+    var(--bg-0);
+  color:var(--text);
+  font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+}
+
+#app{
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  height:100svh;
+  height:100dvh;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+/* ---------- header ---------- */
+.top{
+  padding:12px 20px 0;
+  flex:0 0 auto;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:11.5px;
+  letter-spacing:.6px;
+  color:var(--gold);
+  font-weight:600;
+}
+
+.brand .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--gold);
+  box-shadow:0 0 10px 2px rgba(242,179,86,.55);
+}
+
+.top h1{
+  margin:6px 0 0;
+  font-size:23px;
+  line-height:1.25;
+  font-weight:800;
+  letter-spacing:-.2px;
+}
+
+.top .sub{
+  margin:5px 0 0;
+  font-size:12.5px;
+  line-height:1.6;
+  color:var(--muted);
+  max-width:31ch;
+}
+
+/* ---------- stage ---------- */
+.stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+}
+
+#scene{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:manipulation;
+}
+
+.hint{
+  position:absolute;
+  bottom:6px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:7px 14px;
+  border-radius:999px;
+  background:rgba(20,14,10,.55);
+  border:1px solid var(--line);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  font-size:11.5px;
+  color:#d9cbbc;
+  white-space:nowrap;
+  transition:opacity .45s ease, transform .45s ease;
+  pointer-events:none;
+}
+
+.hint.gone{opacity:0;transform:translateX(-50%) translateY(6px)}
+
+.counter{
+  position:absolute;
+  top:2px;
+  left:16px;
+  padding:5px 11px;
+  border-radius:999px;
+  background:rgba(242,179,86,.12);
+  border:1px solid rgba(242,179,86,.28);
+  font-size:11.5px;
+  color:#ffd9a3;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.counter b{font-weight:800}
+
+.fallback{
+  position:absolute;
+  inset:auto 20px 40% 20px;
+  text-align:center;
+  font-size:13px;
+  line-height:1.7;
+  color:#e6d8c8;
+  background:rgba(20,14,10,.75);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:18px;
+}
+
+/* ---------- tray ---------- */
+.tray{
+  flex:0 0 auto;
+  padding:2px 0 0;
+}
+
+.tray-row{
+  display:flex;
+  gap:6px;
+  padding:4px 10px 6px;
+  justify-content:center;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x proximity;
+}
+.tray-row::-webkit-scrollbar{display:none}
+
+.chip{
+  position:relative;
+  flex:0 0 auto;
+  width:46px;
+  padding:5px 4px 4px;
+  border-radius:13px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  cursor:pointer;
+  scroll-snap-align:center;
+  transition:transform .16s ease, background .2s ease, border-color .2s ease;
+}
+
+.chip:active{transform:scale(.94)}
+
+.chip img{
+  width:32px;
+  height:32px;
+  display:block;
+  pointer-events:none;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));
+}
+
+.chip .label{
+  font-size:9px;
+  font-weight:600;
+  color:#e4d8cb;
+  pointer-events:none;
+  line-height:1.5;
+}
+
+.chip.on{
+  background:rgba(242,179,86,.12);
+  border-color:rgba(242,179,86,.55);
+  box-shadow:inset 0 0 0 1px rgba(242,179,86,.18), 0 6px 18px rgba(0,0,0,.28);
+}
+
+.chip .badge{
+  position:absolute;
+  top:2px;
+  left:2px;
+  min-width:14px;
+  height:14px;
+  padding:0 3px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#ffc46b,#e08a2b);
+  color:#241304;
+  font-size:9px;
+  font-weight:800;
+  line-height:14px;
+  text-align:center;
+  opacity:0;
+  transform:scale(.6);
+  transition:opacity .18s ease, transform .18s ease;
+}
+.chip.on .badge{opacity:1;transform:scale(1)}
+
+/* ---------- actions ---------- */
+.actions{
+  flex:0 0 auto;
+  display:flex;
+  gap:9px;
+  padding:8px 16px 14px;
+}
+
+.btn{
+  height:52px;
+  border:0;
+  border-radius:16px;
+  font-family:inherit;
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:.2px;
+  cursor:pointer;
+  transition:transform .14s ease, opacity .2s ease, filter .2s ease;
+}
+.btn:active{transform:scale(.97)}
+
+.btn.primary{
+  flex:1 1 auto;
+  color:#261504;
+  background:linear-gradient(180deg,#ffc773,#e0861f);
+  box-shadow:0 10px 26px rgba(224,134,31,.26), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.btn.primary:disabled{
+  opacity:.36;
+  box-shadow:none;
+  cursor:default;
+}
+
+.btn.ghost{
+  flex:0 0 88px;
+  background:var(--panel);
+  color:#eadfd2;
+  border:1px solid var(--line);
+}
+.btn.ghost:disabled{opacity:.36;cursor:default}
+.btn.ghost.wide{display:block;width:100%;margin-top:8px}
+
+.btn.whatsapp{
+  width:100%;
+  color:#04200f;
+  background:linear-gradient(180deg,#3ee07c,#1fae57);
+  box-shadow:0 10px 26px rgba(31,174,87,.24), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* ---------- result sheet ---------- */
+.sheet{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:flex-end;
+  background:rgba(0,0,0,.55);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+  z-index:20;
+  opacity:0;
+  transition:opacity .26s ease;
+}
+.sheet[hidden]{display:none}
+.sheet.show{opacity:1}
+
+.sheet-card{
+  width:100%;
+  padding:10px 18px calc(16px + env(safe-area-inset-bottom));
+  border-radius:24px 24px 0 0;
+  background:linear-gradient(180deg,#1d1510,#120d09 60%,#0d0906);
+  border-top:1px solid rgba(255,255,255,.12);
+  box-shadow:0 -20px 50px rgba(0,0,0,.55);
+  transform:translateY(18px);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1);
+}
+.sheet.show .sheet-card{transform:translateY(0)}
+
+.handle{
+  width:42px;height:4px;border-radius:99px;
+  background:rgba(255,255,255,.18);
+  margin:0 auto 14px;
+}
+
+.sheet-head{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.swatch{
+  width:46px;height:46px;
+  border-radius:14px;
+  flex:0 0 auto;
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 2px 10px rgba(255,255,255,.28), 0 6px 16px rgba(0,0,0,.35);
+}
+
+.sheet-title h2{
+  margin:0;
+  font-size:19px;
+  font-weight:800;
+  line-height:1.3;
+}
+.sheet-title p{
+  margin:2px 0 0;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.cup-list{
+  list-style:none;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:0;
+  margin:14px 0 16px;
+}
+
+.cup-list li{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  color:#e6dacd;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:5px 10px;
+}
+.cup-list i{
+  width:8px;height:8px;border-radius:50%;
+  display:block;
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="dot"></span><span>عصير طازة</span></div>
+    <h1>خلّاط العصير</h1>
+    <p class="sub">اختار الفواكه، نزّلها في الخلاط، ولما تخلص ابعت طلبك على واتساب.</p>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div class="hint" id="hint">دوس على أي فاكهة عشان تنزل في الخلاط</div>
+    <div class="counter" id="counter" hidden><b id="counterNum">0</b> فاكهة</div>
+    <div class="fallback" id="fallback" hidden>
+      المتصفح ده مش بيدعم الرسومات الثري دي. افتح الصفحة من كروم أو سفاري.
+    </div>
+  </main>
+
+  <section class="tray" aria-label="اختيار الفواكه">
+    <div class="tray-row" id="fruits"></div>
+  </section>
+
+  <footer class="actions">
+    <button id="blend" class="btn primary" disabled>اعصر</button>
+    <button id="reset" class="btn ghost" disabled>مسح</button>
+  </footer>
+</div>
+
+<div class="sheet" id="sheet" hidden aria-hidden="true">
+  <div class="sheet-card" role="dialog" aria-labelledby="cupName">
+    <div class="handle"></div>
+    <div class="sheet-head">
+      <span class="swatch" id="swatch"></span>
+      <div class="sheet-title">
+        <h2 id="cupName">عصير</h2>
+        <p id="cupSub">جاهز على واتساب</p>
+      </div>
+    </div>
+    <ul class="cup-list" id="cupList"></ul>
+    <button id="order" class="btn whatsapp">اطلب على واتساب</button>
+    <button id="again" class="btn ghost wide">اخلط كوب تاني</button>
+  </div>
+</div>
+
+<noscript><p style="padding:24px;font-family:sans-serif">اللعبة محتاجة جافاسكريبت.</p></noscript>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+
+/* ------------------------------------------------------------------
+   Fruit catalogue
+   juice = colour of the blended drink, body = base colour for the chip
+------------------------------------------------------------------- */
+const FRUIT_DEFS = [
+  { id: 'orange',     name: 'برتقان',  juice: 0xffa429 },
+  { id: 'mango',      name: 'مانجو',   juice: 0xffb62e },
+  { id: 'strawberry', name: 'فراولة',  juice: 0xe63f57 },
+  { id: 'banana',     name: 'موز',     juice: 0xf3e4a8 },
+  { id: 'apple',      name: 'تفاح',    juice: 0xe6c14b },
+  { id: 'guava',      name: 'جوافة',   juice: 0xe8738d },
+  { id: 'lemon',      name: 'ليمون',   juice: 0xf2dd4a },
+];
+
+/* ------------------------------------------------------------------
+   small helpers
+------------------------------------------------------------------- */
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+function noise3(x, y, z) {
+  return (
+    Math.sin(x * 4.1 + y * 7.3 + z * 2.9) * 0.5 +
+    Math.sin(x * 9.7 - y * 3.1 + z * 6.7) * 0.35 +
+    Math.sin(x * 17.3 + y * 11.1 - z * 8.9) * 0.15
+  );
+}
+
+function bodyMat(roughness = 0.45) {
+  return new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness,
+    metalness: 0.02,
+    envMapIntensity: 0.9,
+  });
+}
+
+function leafMat() {
+  return new THREE.MeshStandardMaterial({
+    color: 0x4a8a35,
+    roughness: 0.62,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  });
+}
+
+function stemMat() {
+  return new THREE.MeshStandardMaterial({ color: 0x6d4a28, roughness: 0.85 });
+}
+
+/* Deform a unit sphere: fn(normal, base, colorOut) -> radius */
+function blob(segW, segH, fn) {
+  const geo = new THREE.SphereGeometry(1, segW, segH);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const col = [];
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    n.copy(v).normalize();
+    c.setRGB(1, 1, 1);
+    const r = fn(n, v, c);
+    v.copy(n).multiplyScalar(r);
+    pos.setXYZ(i, v.x, v.y, v.z);
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/* Tube with varying radius along a curve (banana body) */
+function taperedTube(curve, radiusAt, tubular = 42, radial = 12) {
+  const frames = curve.computeFrenetFrames(tubular, false);
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const p = new THREE.Vector3();
+  const nrm = new THREE.Vector3();
+  const bin = new THREE.Vector3();
+  const c = new THREE.Color();
+  const yA = new THREE.Color(0xf6d94a);
+  const yB = new THREE.Color(0xe9c024);
+  const tip = new THREE.Color(0x8a6320);
+
+  for (let i = 0; i <= tubular; i++) {
+    const t = i / tubular;
+    p.copy(curve.getPointAt(t));
+    nrm.copy(frames.normals[i]);
+    bin.copy(frames.binormals[i]);
+    const r = radiusAt(t);
+    const edge = Math.min(t, 1 - t);
+    c.copy(yA).lerp(yB, 0.5 + 0.5 * Math.sin(t * Math.PI * 2));
+    if (edge < 0.06) c.lerp(tip, 1 - edge / 0.06);
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      const cx = Math.cos(a);
+      const sy = Math.sin(a);
+      positions.push(
+        p.x + r * (cx * nrm.x + sy * bin.x),
+        p.y + r * (cx * nrm.y + sy * bin.y),
+        p.z + r * (cx * nrm.z + sy * bin.z)
+      );
+      colors.push(c.r, c.g, c.b);
+    }
+  }
+  for (let i = 0; i < tubular; i++) {
+    for (let j = 0; j < radial; j++) {
+      const a = i * (radial + 1) + j;
+      const b = a + radial + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/* ------------------------------------------------------------------
+   Fruit builders — each returns a Group centred on its own origin
+------------------------------------------------------------------- */
+
+function buildOrange() {
+  const g = new THREE.Group();
+  const geo = blob(32, 24, (n, v, c) => {
+    const bump = 1 + noise3(n.x * 2.4, n.y * 2.4, n.z * 2.4) * 0.014;
+    c.setHex(0xf07c14).lerp(new THREE.Color(0xffb443), clamp01(n.y * 0.5 + 0.45) * 0.6);
+    return 0.186 * bump;
+  });
+  g.add(new THREE.Mesh(geo, bodyMat(0.52)));
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.015, 0.05, 8), stemMat());
+  stem.position.set(0.008, 0.192, 0);
+  g.add(stem);
+
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 8), leafMat());
+  leaf.scale.set(1.6, 0.18, 0.8);
+  leaf.position.set(0.06, 0.203, 0.01);
+  leaf.rotation.set(0.1, 0.2, -0.4);
+  g.add(leaf);
+  return g;
+}
+
+function buildMango() {
+  const g = new THREE.Group();
+  const geo = blob(32, 26, (n, v, c) => {
+    const ny = n.y;
+    let r = 1 - 0.26 * ny;
+    r *= 1 + 0.012 * noise3(n.x * 3, n.y * 3, n.z * 3);
+    const c1 = new THREE.Color(0xd9cf3c);
+    const c2 = new THREE.Color(0xffa81c);
+    const c3 = new THREE.Color(0xdc4423);
+    c.copy(c1)
+      .lerp(c2, clamp01((ny + 1) / 1.25))
+      .lerp(c3, clamp01((ny - 0.05) / 0.95) * 0.85);
+    return 0.165 * r;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.38));
+  mesh.scale.set(1.0, 1.32, 0.92);
+  mesh.rotation.z = 0.22;
+  g.add(mesh);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.013, 0.06, 8), stemMat());
+  stem.position.set(-0.055, 0.2, 0);
+  stem.rotation.z = 0.3;
+  g.add(stem);
+  return g;
+}
+
+function buildStrawberry() {
+  const g = new THREE.Group();
+  const geo = blob(30, 24, (n, v, c) => {
+    const ny = n.y;
+    let r = 1 - 0.6 * Math.pow(Math.max(0, ny), 1.12);
+    r *= 1 + 0.02 * noise3(n.x * 3, n.y * 3, n.z * 3);
+    c.setHex(0xe23c4c).lerp(new THREE.Color(0xb01d2e), clamp01(0.5 - ny * 0.5) * 0.55);
+    return 0.152 * r;
+  });
+  const body = new THREE.Mesh(geo, bodyMat(0.42));
+  body.scale.set(1.02, 1.06, 1.02);
+  g.add(body);
+
+  // seeds sampled from the body surface
+  const pos = geo.attributes.position;
+  const seedGeo = new THREE.SphereGeometry(0.0058, 6, 5);
+  const seedMat = new THREE.MeshStandardMaterial({ color: 0xffd79a, roughness: 0.5 });
+  const count = Math.min(46, Math.floor(pos.count / 9));
+  const seeds = new THREE.InstancedMesh(seedGeo, seedMat, count);
+  const m4 = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor((i / count) * pos.count);
+    p.fromBufferAttribute(pos, idx).multiplyScalar(1.015);
+    m4.makeTranslation(p.x, p.y, p.z);
+    seeds.setMatrixAt(i, m4);
+  }
+  seeds.instanceMatrix.needsUpdate = true;
+  body.add(seeds);
+
+  // calyx
+  for (let i = 0; i < 6; i++) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 7), leafMat());
+    leaf.scale.set(1.35, 0.13, 0.42);
+    const a = (i / 6) * Math.PI * 2;
+    leaf.position.set(Math.cos(a) * 0.052, 0.158, Math.sin(a) * 0.052);
+    leaf.rotation.set(0, -a, -0.55);
+    g.add(leaf);
+  }
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.05, 7), stemMat());
+  stem.position.set(0, 0.192, 0);
+  g.add(stem);
+  return g;
+}
+
+function buildBanana() {
+  const g = new THREE.Group();
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.2, 0.0, 0),
+    new THREE.Vector3(-0.105, 0.095, 0.008),
+    new THREE.Vector3(0.015, 0.125, 0.0),
+    new THREE.Vector3(0.135, 0.075, -0.008),
+    new THREE.Vector3(0.205, -0.015, 0),
+  ]);
+  const geo = taperedTube(curve, (t) => 0.062 * Math.pow(Math.sin(Math.PI * t), 0.24), 44, 12);
+  const mesh = new THREE.Mesh(geo, bodyMat(0.5));
+  mesh.scale.set(1.05, 1.05, 0.92);
+  mesh.rotation.z = -0.06;
+  g.add(mesh);
+  return g;
+}
+
+function buildApple() {
+  const g = new THREE.Group();
+  const geo = blob(32, 26, (n, v, c) => {
+    const ny = n.y;
+    let r = 1 - 0.32 * Math.pow(Math.max(0, ny), 3) - 0.18 * Math.pow(Math.max(0, -ny), 6);
+    r *= 1 + 0.01 * noise3(n.x * 2.2, n.y * 2.2, n.z * 2.2);
+    c.setHex(0xce2839)
+      .lerp(new THREE.Color(0xf05a63), Math.max(0, ny) * 0.35)
+      .lerp(new THREE.Color(0x9c1a2a), Math.max(0, -ny) * 0.35);
+    return 0.172 * r;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.3));
+  mesh.scale.set(1, 0.99, 1);
+  g.add(mesh);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.085, 7), stemMat());
+  stem.position.set(0.005, 0.17, 0);
+  stem.rotation.z = -0.18;
+  g.add(stem);
+
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), leafMat());
+  leaf.scale.set(1.5, 0.16, 0.72);
+  leaf.position.set(0.062, 0.196, 0.01);
+  leaf.rotation.set(0.15, 0.35, -0.35);
+  g.add(leaf);
+  return g;
+}
+
+function buildGuava() {
+  const g = new THREE.Group();
+  const geo = blob(32, 26, (n, v, c) => {
+    let r = 1 + 0.04 * noise3(n.x * 5, n.y * 4.2, n.z * 5);
+    c.setHex(0xc6dd35).lerp(new THREE.Color(0xe85f80), clamp01(n.x * 0.8 + n.y * 0.2 + 0.1) * 0.75);
+    return 0.163 * r;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.5));
+  mesh.scale.set(1, 1.05, 1);
+  g.add(mesh);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.045, 7), stemMat());
+  stem.position.set(0, 0.172, 0);
+  g.add(stem);
+  return g;
+}
+
+function buildLemon() {
+  const g = new THREE.Group();
+  const geo = blob(30, 26, (n, v, c) => {
+    const ny = n.y;
+    let r = 1 - 0.52 * Math.pow(Math.abs(ny), 4.6);
+    r *= 1 + 0.01 * noise3(n.x * 3, n.y * 3, n.z * 3);
+    c.setHex(0xf2d320).lerp(new THREE.Color(0xfff08a), clamp01(Math.abs(ny) - 0.2) * 0.5);
+    return 0.155 * r;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.44));
+  mesh.scale.set(1, 1.42, 1);
+  mesh.rotation.z = 0.12;
+  g.add(mesh);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.01, 0.03, 6), stemMat());
+  stem.position.set(0, 0.222, 0);
+  g.add(stem);
+  return g;
+}
+
+const BUILDERS = {
+  orange: buildOrange,
+  mango: buildMango,
+  strawberry: buildStrawberry,
+  banana: buildBanana,
+  apple: buildApple,
+  guava: buildGuava,
+  lemon: buildLemon,
+};
+
+function buildFruit(id) {
+  const fn = BUILDERS[id];
+  if (!fn) throw new Error('unknown fruit: ' + id);
+  const g = fn();
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = false;
+      o.userData.fruitId = id;
+    }
+  });
+  g.userData.fruitId = id;
+  return g;
+}
+
+function defOf(id) {
+  return FRUIT_DEFS.find((f) => f.id === id);
+}
+
+
+/* ================= config ================= */
+const WA_NUMBER = ''; // رقم مؤقت لحد ما يبعت الرقم الصح
+const MAX_FRUITS = 9;
+
+const BASE_TOP = 0.34;   // سطح قاعدة الخلاط
+const JAR_TOP = 1.58;    // فتحة الجرّة
+const JAR_BOTTOM = BASE_TOP + 0.05;
+const BLADE_Y = JAR_BOTTOM + 0.11;
+
+/* ================= dom ================= */
+const canvas = document.getElementById('scene');
+const stage = document.getElementById('stage');
+const trayEl = document.getElementById('fruits');
+const hintEl = document.getElementById('hint');
+const counterEl = document.getElementById('counter');
+const counterNumEl = document.getElementById('counterNum');
+const blendBtn = document.getElementById('blend');
+const resetBtn = document.getElementById('reset');
+const sheet = document.getElementById('sheet');
+const cupNameEl = document.getElementById('cupName');
+const cupSubEl = document.getElementById('cupSub');
+const cupListEl = document.getElementById('cupList');
+const swatchEl = document.getElementById('swatch');
+const orderBtn = document.getElementById('order');
+const againBtn = document.getElementById('again');
+
+/* ================= renderer ================= */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+    powerPreference: 'high-performance',
+  });
+} catch (err) {
+  document.getElementById('fallback').hidden = false;
+  throw err;
+}
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
+const camTarget = new THREE.Vector3(0, 0.82, 0);
+const camDir = new THREE.Vector3(0, 0.19, 1).normalize();
+let camBaseDist = 4.2;
+let camDist = 4.2;
+let camDistGoal = 4.2;
+
+/* ---------- procedural environment ---------- */
+function buildEnv() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, '#ffe3bd');
+  g.addColorStop(0.4, '#4a2e1c');
+  g.addColorStop(1, '#080605');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 64);
+
+  const hot = ctx.createRadialGradient(30, 12, 0, 30, 12, 20);
+  hot.addColorStop(0, '#fffaf0');
+  hot.addColorStop(1, 'rgba(255,250,240,0)');
+  ctx.fillStyle = hot;
+  ctx.fillRect(0, 0, 128, 64);
+
+  const warm = ctx.createRadialGradient(100, 34, 0, 100, 34, 24);
+  warm.addColorStop(0, 'rgba(255,120,50,0.5)');
+  warm.addColorStop(1, 'rgba(255,120,50,0)');
+  ctx.fillStyle = warm;
+  ctx.fillRect(0, 0, 128, 64);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  pmrem.dispose();
+  tex.dispose();
+  return env;
+}
+scene.environment = buildEnv();
+
+/* ================= lights ================= */
+scene.add(new THREE.HemisphereLight(0xffd9b0, 0x160c05, 0.45));
+
+const key = new THREE.DirectionalLight(0xffc48c, 2.7);
+key.position.set(2.2, 3.6, 2.4);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = -2;
+key.shadow.camera.right = 2;
+key.shadow.camera.top = 2;
+key.shadow.camera.bottom = -2;
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 12;
+key.shadow.bias = -0.0009;
+key.shadow.radius = 3;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x93b0ff, 0.55);
+fill.position.set(-2.8, 1.6, 1.6);
+scene.add(fill);
+
+const rim = new THREE.PointLight(0xff7a2a, 9, 5, 2);
+rim.position.set(0.2, 0.95, -1.5);
+scene.add(rim);
+
+/* ================= shared materials ================= */
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xdfeef7,
+  metalness: 0,
+  roughness: 0.06,
+  clearcoat: 1,
+  clearcoatRoughness: 0.04,
+  transparent: true,
+  opacity: 0.07,
+  envMapIntensity: 0.9,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+});
+const darkBodyMat = new THREE.MeshStandardMaterial({
+  color: 0x1d1612,
+  roughness: 0.52,
+  metalness: 0.22,
+  envMapIntensity: 0.6,
+});
+const goldMat = new THREE.MeshStandardMaterial({
+  color: 0xc9974a,
+  roughness: 0.3,
+  metalness: 1,
+  envMapIntensity: 1.1,
+});
+const metalMat = new THREE.MeshStandardMaterial({
+  color: 0xb9c0c6,
+  roughness: 0.28,
+  metalness: 1,
+  envMapIntensity: 1.1,
+});
+const boardMat = new THREE.MeshStandardMaterial({ color: 0x181009, roughness: 0.9, metalness: 0.05 });
+
+/* ================= board ================= */
+const board = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.76, 0.08, 64), boardMat);
+board.position.y = -0.04;
+board.receiveShadow = true;
+scene.add(board);
+
+// warm pool of light on the board
+(function lightPool() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,170,90,0.55)');
+  g.addColorStop(0.45, 'rgba(255,140,70,0.20)');
+  g.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(1.85, 48),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.004;
+  scene.add(m);
+})();
+
+/* ---------- soft warm halo behind the jug ---------- */
+(function halo() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,168,96,0.85)');
+  g.addColorStop(0.35, 'rgba(255,132,60,0.35)');
+  g.addColorStop(1, 'rgba(255,110,40,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  sp.scale.set(2.9, 2.9, 1);
+  sp.position.set(0.05, 0.92, -1.5);
+  scene.add(sp);
+})();
+
+/* ================= blender ================= */
+const blender = new THREE.Group();
+scene.add(blender);
+
+// motor base
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.585, BASE_TOP, 64), darkBodyMat);
+base.position.y = BASE_TOP / 2;
+base.castShadow = true;
+base.receiveShadow = true;
+blender.add(base);
+
+const baseTopPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.018, 64), darkBodyMat);
+baseTopPlate.position.y = BASE_TOP - 0.009;
+blender.add(baseTopPlate);
+
+const goldBand = new THREE.Mesh(new THREE.CylinderGeometry(0.543, 0.543, 0.022, 64, 1, true), goldMat);
+goldBand.position.y = BASE_TOP - 0.075;
+blender.add(goldBand);
+
+// collar the jar sits on
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.365, 0.05, 48), darkBodyMat);
+collar.position.y = BASE_TOP + 0.025;
+collar.castShadow = true;
+blender.add(collar);
+
+const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.008, 8, 48), goldMat);
+collarRing.rotation.x = Math.PI / 2;
+collarRing.position.y = BASE_TOP + 0.006;
+blender.add(collarRing);
+
+// knob
+const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.026, 24), goldMat);
+knob.rotation.x = Math.PI / 2;
+knob.position.set(0, 0.12, 0.585);
+blender.add(knob);
+
+// jar shell
+const JAR_SEG = 24;
+const jarPts = [];
+for (let i = 0; i <= JAR_SEG; i++) {
+  const t = i / JAR_SEG;
+  const y = JAR_BOTTOM + t * (JAR_TOP - JAR_BOTTOM);
+  const r = 0.355 + Math.pow(t, 0.7) * 0.105;
+  jarPts.push(new THREE.Vector2(r, y));
+}
+const jar = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 56), glassMat);
+jar.renderOrder = 6;
+blender.add(jar);
+
+const jarFloor = new THREE.Mesh(new THREE.CircleGeometry(0.355, 40), glassMat);
+jarFloor.rotation.x = -Math.PI / 2;
+jarFloor.position.y = JAR_BOTTOM + 0.001;
+jarFloor.renderOrder = 5;
+blender.add(jarFloor);
+
+const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.459, 0.013, 10, 56), glassMat);
+rimRing.rotation.x = Math.PI / 2;
+rimRing.position.y = JAR_TOP;
+rimRing.renderOrder = 7;
+blender.add(rimRing);
+
+// vertical glass highlights
+function highlightStrip(angle, width, height, opacity) {
+  const geo = new THREE.CylinderGeometry(0.375, 0.465, height, 6, 1, true, angle, width);
+  const c = document.createElement('canvas');
+  c.width = 8;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.28, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.62, 'rgba(255,255,255,0.5)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 8, 128);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  m.position.y = JAR_BOTTOM + height / 2;
+  m.renderOrder = 8;
+  return m;
+}
+blender.add(highlightStrip(2.5, 0.2, 1.02, 0.4));
+blender.add(highlightStrip(-0.75, 0.09, 0.96, 0.24));
+
+// handle
+const handleCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.45, 1.38, 0),
+  new THREE.Vector3(0.68, 1.2, 0),
+  new THREE.Vector3(0.68, 0.72, 0),
+  new THREE.Vector3(0.44, 0.58, 0),
+]);
+const handle = new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 28, 0.03, 10, false), darkBodyMat);
+handle.castShadow = true;
+blender.add(handle);
+
+// blades
+const blades = new THREE.Group();
+blades.position.y = BLADE_Y;
+blender.add(blades);
+
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 16), metalMat);
+blades.add(hub);
+
+const bladeShape = new THREE.Shape();
+bladeShape.moveTo(0, 0);
+bladeShape.lineTo(0.235, 0.05);
+bladeShape.lineTo(0.25, -0.015);
+bladeShape.lineTo(0.035, -0.045);
+bladeShape.lineTo(0, 0);
+const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.01, bevelEnabled: false });
+for (let i = 0; i < 4; i++) {
+  const b = new THREE.Mesh(bladeGeo, metalMat);
+  b.rotation.y = (i / 4) * Math.PI * 2;
+  b.rotation.z = i % 2 ? 0.15 : -0.15;
+  b.position.y = 0.005 * (i % 2 ? 1 : -1);
+  b.castShadow = true;
+  blades.add(b);
+}
+
+/* ---------- swirl texture for the juice ---------- */
+function swirlTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#dedede';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 26; i++) {
+    ctx.beginPath();
+    const y = (i / 26) * 256;
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.14)';
+    ctx.lineWidth = 3 + (i % 3);
+    ctx.moveTo(-20, y);
+    ctx.bezierCurveTo(80, y - 12, 170, y + 12, 276, y - 6);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const swirlTex = swirlTexture();
+
+// liquid body
+const liquidMat = new THREE.MeshStandardMaterial({
+  color: 0xffa429,
+  map: swirlTex,
+  roughness: 0.32,
+  metalness: 0,
+  emissive: 0x000000,
+  emissiveIntensity: 1,
+  transparent: false,
+  envMapIntensity: 0.8,
+});
+const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.35, 1, 36, 1, false), liquidMat);
+liquid.renderOrder = 2;
+liquid.visible = false;
+blender.add(liquid);
+
+// juice surface
+const surfaceMat = new THREE.MeshStandardMaterial({
+  color: 0xffa429,
+  roughness: 0.3,
+  metalness: 0,
+  transparent: true,
+  opacity: 0.98,
+  envMapIntensity: 0.8,
+});
+const surface = new THREE.Mesh(new THREE.CircleGeometry(0.442, 40), surfaceMat);
+surface.rotation.x = -Math.PI / 2;
+surface.renderOrder = 3;
+surface.visible = false;
+blender.add(surface);
+
+// swirl pattern on the juice surface + the dark eye of the vortex
+function swirlSurfaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#dcdcdc';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.translate(128, 128);
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.16)';
+    ctx.lineWidth = 7;
+    for (let a = 0; a < Math.PI * 5; a += 0.06) {
+      const r = 6 + a * 8.2 + i * 1.6;
+      if (r > 126) break;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (a === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+surfaceMat.map = swirlSurfaceTexture();
+
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0x5c2a06, transparent: true, opacity: 0 });
+const eye = new THREE.Mesh(new THREE.CircleGeometry(0.07, 28), eyeMat);
+eye.rotation.x = -Math.PI / 2;
+eye.visible = false;
+eye.renderOrder = 4;
+blender.add(eye);
+
+// bubbles
+const bubbleMat = new THREE.MeshStandardMaterial({
+  color: 0xfff2dc,
+  roughness: 0.12,
+  metalness: 0,
+  transparent: true,
+  opacity: 0.5,
+});
+const bubbles = [];
+for (let i = 0; i < 18; i++) {
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.007 + Math.random() * 0.014, 8, 6), bubbleMat);
+  b.visible = false;
+  b.userData.seed = Math.random();
+  b.userData.speed = 0.4 + Math.random() * 0.6;
+  blender.add(b);
+  bubbles.push(b);
+}
+
+// splash droplets
+const dropMat = new THREE.MeshStandardMaterial({
+  color: 0xffd8a0,
+  roughness: 0.3,
+  metalness: 0,
+  transparent: true,
+  opacity: 0.9,
+});
+const drops = [];
+for (let i = 0; i < 12; i++) {
+  const d = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), dropMat);
+  d.visible = false;
+  d.userData.vel = new THREE.Vector3();
+  d.userData.life = 0;
+  blender.add(d);
+  drops.push(d);
+}
+
+// ripple ring
+const rippleMat = new THREE.MeshBasicMaterial({
+  color: 0xffd7a1,
+  transparent: true,
+  opacity: 0,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+});
+const ripple = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.12, 32), rippleMat);
+ripple.rotation.x = -Math.PI / 2;
+ripple.visible = false;
+blender.add(ripple);
+
+/* ================= display fruits ================= */
+const displayFruits = [];
+const pickables = [];
+
+(function layoutFruits() {
+  const angles = [-70, -46.6, -23.3, 0, 23.3, 46.6, 70];
+  FRUIT_DEFS.forEach((def, i) => {
+    const g = buildFruit(def.id);
+    const a = THREE.MathUtils.degToRad(angles[i]);
+    const radius = 0.88;
+    g.position.set(Math.sin(a) * radius, 0, Math.cos(a) * radius * 0.6 + 0.3);
+    g.scale.setScalar(0.92);
+    g.rotation.y = -a * 0.8 + (Math.random() - 0.5) * 0.4;
+
+    const box = new THREE.Box3().setFromObject(g);
+    g.position.y = -box.min.y + 0.004;
+
+    g.userData.def = def;
+    g.userData.baseY = g.position.y;
+    g.userData.phase = Math.random() * Math.PI * 2;
+    g.userData.pop = 0;
+
+    scene.add(g);
+    displayFruits.push(g);
+    pickables.push(g);
+  });
+})();
+
+/* ================= state ================= */
+const state = {
+  fruits: [],
+  blending: false,
+  blendStart: 0,
+  resultShown: false,
+  juiceColor: new THREE.Color(0xffa429),
+  level: 0,
+};
+
+const targetLevel = () => Math.min(0.14 + state.fruits.length * 0.085, 0.86);
+
+function updateJuiceColor(instant) {
+  if (!state.fruits.length) {
+    state.juiceColor.setHex(0xffa429);
+  } else {
+    const c = new THREE.Color(0, 0, 0);
+    state.fruits.forEach((f) => c.add(new THREE.Color(f.def.juice)));
+    c.multiplyScalar(1 / state.fruits.length);
+    state.juiceColor.copy(c);
+  }
+  const t = state.juiceColor;
+  liquidMat.emissive.copy(t).multiplyScalar(0.26);
+  surfaceMat.emissive.copy(t).multiplyScalar(0.2);
+  if (instant) {
+    liquidMat.color.copy(t);
+    surfaceMat.color.copy(t);
+  } else {
+    const from = liquidMat.color.clone();
+    tween(0.45, (k) => {
+      liquidMat.color.copy(from).lerp(t, k);
+      surfaceMat.color.copy(from).lerp(t, k);
+    });
+  }
+}
+
+function setLevel(h) {
+  const hh = Math.max(0.001, h);
+  const tt = Math.min(1, hh / (JAR_TOP - JAR_BOTTOM));
+  const rr = (0.34 + Math.pow(tt, 0.7) * 0.095) / 0.44;
+  liquid.scale.set(rr, hh, rr);
+  surface.scale.setScalar(rr);
+  liquid.position.y = JAR_BOTTOM + hh / 2;
+  surface.position.y = JAR_BOTTOM + hh + 0.002;
+  eye.position.y = JAR_BOTTOM + hh + 0.006;
+  ripple.position.y = JAR_BOTTOM + hh + 0.012;
+  state.level = h;
+}
+setLevel(0.02);
+
+/* ================= tweens ================= */
+const tweens = [];
+function tween(dur, onUpdate, onDone, delay = 0) {
+  tweens.push({ t: -delay, dur, onUpdate, onDone });
+}
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const easeIn = (k) => k * k;
+const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+
+function runTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    tw.t += dt;
+    if (tw.t < 0) continue;
+    const k = Math.min(1, tw.t / tw.dur);
+    tw.onUpdate(k);
+    if (k >= 1) {
+      if (tw.onDone) tw.onDone();
+      tweens.splice(i, 1);
+    }
+  }
+}
+
+/* ================= splash ================= */
+function splash(at) {
+  let n = 0;
+  drops.forEach((d) => {
+    if (d.visible || n > 6) return;
+    n++;
+    d.visible = true;
+    d.position.copy(at);
+    d.userData.life = 0.5;
+    d.userData.vel.set((Math.random() - 0.5) * 0.8, 0.75 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8);
+  });
+  ripple.visible = true;
+  ripple.scale.setScalar(1);
+  rippleMat.opacity = 0.55;
+  tween(0.6, (k) => {
+    ripple.scale.setScalar(1 + k * 2.6);
+    rippleMat.opacity = 0.55 * (1 - k);
+  }, () => (ripple.visible = false));
+}
+
+/* ================= add fruit ================= */
+let inFlight = 0;
+
+function addFruit(def, sourcePos) {
+  if (state.blending || state.resultShown) return;
+  if (state.fruits.length >= MAX_FRUITS) return;
+
+  state.fruits.push({ def });
+  syncUI();
+
+  // العصير يعلى فورًا مع اختيار الفاكهة
+  liquid.visible = true;
+  surface.visible = true;
+  {
+    const from = state.level;
+    const goal = targetLevel();
+    tween(0.5, (k) => setLevel(from + (goal - from) * easeOut(k)));
+  }
+  updateJuiceColor(false);
+
+  const flyer = buildFruit(def.id);
+  const start = sourcePos ? sourcePos.clone() : new THREE.Vector3(0, 1.5, 0.85);
+  flyer.position.copy(start);
+  flyer.scale.setScalar(0.85);
+  scene.add(flyer);
+  inFlight++;
+
+  const apex = new THREE.Vector3(0, JAR_TOP + 0.42, 0.1);
+  const delay = inFlight * 0.06;
+
+  tween(
+    0.5,
+    (k) => {
+      const e = easeOut(k);
+      flyer.position.lerpVectors(start, apex, e);
+      flyer.position.y += Math.sin(Math.PI * k) * 0.2;
+      flyer.rotation.z = Math.sin(k * Math.PI) * 0.8;
+      flyer.scale.setScalar(0.85 + 0.1 * Math.sin(Math.PI * k));
+    },
+    () => {
+      const landing = new THREE.Vector3(0, JAR_BOTTOM + targetLevel() + 0.02, 0);
+      tween(
+        0.3,
+        (k2) => {
+          flyer.position.lerpVectors(apex, landing, easeIn(k2));
+          flyer.scale.setScalar(0.95 - 0.28 * k2);
+          flyer.rotation.z += 0.14;
+        },
+        () => {
+          splash(landing);
+          scene.remove(flyer);
+          disposeTree(flyer);
+          inFlight = Math.max(0, inFlight - 1);
+          if (inFlight === 0 && blendQueued) {
+            blendQueued = false;
+            blendBtn.textContent = 'اعصر';
+            blendBtn.disabled = false;
+            setTimeout(startBlend, 180);
+          }
+          liquid.visible = true;
+          surface.visible = true;
+          const goal = targetLevel();
+          const from = state.level;
+          tween(0.4, (k3) => setLevel(from + (goal - from) * easeOut(k3)));
+          updateJuiceColor(false);
+        }
+      );
+    },
+    delay
+  );
+}
+
+function disposeTree(obj) {
+  obj.traverse((o) => {
+    if (o.isMesh) {
+      o.geometry.dispose();
+      if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+      else o.material.dispose();
+    }
+  });
+}
+
+/* ================= UI ================= */
+const chipRefs = new Map();
+
+function buildTray(thumbs) {
+  FRUIT_DEFS.forEach((def) => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.type = 'button';
+    chip.dataset.id = def.id;
+    chip.setAttribute('aria-label', def.name);
+    chip.innerHTML =
+      '<span class="badge">1</span>' +
+      `<img src="${thumbs[def.id] || ''}" alt="" />` +
+      `<span class="label">${def.name}</span>`;
+    chip.addEventListener('click', () => {
+      const df = displayFruits.find((f) => f.userData.def.id === def.id);
+      addFruit(def, df ? df.position.clone().add(new THREE.Vector3(0, 0.2, 0)) : null);
+      if (df) df.userData.pop = 1;
+    });
+    trayEl.appendChild(chip);
+    chipRefs.set(def.id, chip);
+  });
+}
+
+function syncUI() {
+  const counts = {};
+  state.fruits.forEach((f) => {
+    counts[f.def.id] = (counts[f.def.id] || 0) + 1;
+  });
+  chipRefs.forEach((chip, id) => {
+    const n = counts[id] || 0;
+    chip.classList.toggle('on', n > 0);
+    const badge = chip.querySelector('.badge');
+    if (badge) badge.textContent = String(n);
+  });
+
+  counterNumEl.textContent = String(state.fruits.length);
+  counterEl.hidden = state.fruits.length === 0;
+  blendBtn.disabled = state.fruits.length === 0 || state.blending;
+  resetBtn.disabled = state.fruits.length === 0 || state.blending;
+
+  if (state.fruits.length > 0) hintEl.classList.add('gone');
+  else hintEl.classList.remove('gone');
+}
+
+/* ================= blend ================= */
+let blendQueued = false;
+
+function startBlend() {
+  if (!state.fruits.length || state.blending) return;
+  if (inFlight > 0) {
+    blendQueued = true;
+    blendBtn.disabled = true;
+    blendBtn.textContent = 'بيجهز…';
+    return;
+  }
+  state.blending = true;
+  state.blendStart = gameTime;
+  blendBtn.disabled = true;
+  resetBtn.disabled = true;
+  blendBtn.textContent = 'بيعصر…';
+  camDistGoal = camBaseDist * 0.93;
+  bubbles.forEach((b) => {
+    b.visible = true;
+    b.position.set((Math.random() - 0.5) * 0.34, JAR_BOTTOM + 0.02, (Math.random() - 0.5) * 0.34);
+  });
+}
+
+function finishBlend() {
+  state.blending = false;
+  state.resultShown = true;
+  blendBtn.textContent = 'اعصر';
+  blendBtn.disabled = true;
+  resetBtn.disabled = false;
+  bubbles.forEach((b) => (b.visible = false));
+  eye.visible = false;
+  eyeMat.opacity = 0;
+  camDistGoal = camBaseDist;
+  showResult();
+}
+
+function showResult() {
+  const names = [...new Set(state.fruits.map((f) => f.def.name))];
+  const cupName =
+    names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.slice(0, -1).join(' و') + ' و' + names[names.length - 1];
+  cupNameEl.textContent = cupName;
+  cupSubEl.textContent = state.fruits.length + ' فاكهة • كوب طازة';
+
+  cupListEl.innerHTML = '';
+  const counts = {};
+  state.fruits.forEach((f) => (counts[f.def.id] = (counts[f.def.id] || 0) + 1));
+  Object.entries(counts).forEach(([id, n]) => {
+    const def = FRUIT_DEFS.find((d) => d.id === id);
+    const li = document.createElement('li');
+    const dot = document.createElement('i');
+    dot.style.background = '#' + new THREE.Color(def.juice).getHexString();
+    li.appendChild(dot);
+    li.appendChild(document.createTextNode(def.name + (n > 1 ? ' ×' + n : '')));
+    cupListEl.appendChild(li);
+  });
+
+  swatchEl.style.background =
+    'linear-gradient(160deg, #' +
+    state.juiceColor.clone().offsetHSL(0, 0, 0.18).getHexString() +
+    ', #' +
+    state.juiceColor.getHexString() +
+    ')';
+
+  sheet.hidden = false;
+  requestAnimationFrame(() => sheet.classList.add('show'));
+  hintEl.classList.add('gone');
+}
+
+function hideSheet() {
+  sheet.classList.remove('show');
+  setTimeout(() => (sheet.hidden = true), 260);
+}
+
+function resetAll() {
+  state.fruits = [];
+  state.resultShown = false;
+  state.blending = false;
+  setLevel(0.02);
+  liquid.visible = false;
+  surface.visible = false;
+  bubbles.forEach((b) => (b.visible = false));
+  eye.visible = false;
+  eyeMat.opacity = 0;
+  ripple.visible = false;
+  blendBtn.textContent = 'اعصر';
+  camDistGoal = camBaseDist;
+  syncUI();
+  updateJuiceColor(true);
+}
+
+/* ================= order ================= */
+function orderText() {
+  const names = [...new Set(state.fruits.map((f) => f.def.name))];
+  const counts = {};
+  state.fruits.forEach((f) => (counts[f.def.name] = (counts[f.def.name] || 0) + 1));
+  const detail = Object.entries(counts)
+    .map(([n, c]) => (c > 1 ? n + ' ×' + c : n))
+    .join('، ');
+  return (
+    'أهلاً 👋\n' +
+    'عايز أطلب: ' +
+    (names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.join(' و')) +
+    '\n' +
+    'الفواكه: ' +
+    detail +
+    '\n' +
+    'من لعبة الخلاط 🥤'
+  );
+}
+
+function openWhatsApp() {
+  window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(orderText()), '_blank', 'noopener');
+}
+
+/* ================= events ================= */
+blendBtn.addEventListener('click', startBlend);
+resetBtn.addEventListener('click', resetAll);
+orderBtn.addEventListener('click', openWhatsApp);
+againBtn.addEventListener('click', () => {
+  hideSheet();
+  setTimeout(resetAll, 250);
+});
+sheet.addEventListener('click', (e) => {
+  if (e.target === sheet) hideSheet();
+});
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPoint = null;
+
+stage.addEventListener('pointerdown', (e) => {
+  downPoint = { x: e.clientX, y: e.clientY };
+});
+
+stage.addEventListener('pointerup', (e) => {
+  if (!downPoint) return;
+  const moved = Math.hypot(e.clientX - downPoint.x, e.clientY - downPoint.y);
+  downPoint = null;
+  if (moved > 12) return;
+
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickables, true);
+  if (!hits.length) return;
+
+  let obj = hits[0].object;
+  while (obj && !obj.userData.def) obj = obj.parent;
+  if (!obj) return;
+  addFruit(obj.userData.def, obj.position.clone().add(new THREE.Vector3(0, 0.2, 0)));
+  obj.userData.pop = 1;
+});
+
+/* ================= thumbnails ================= */
+function makeThumbnails() {
+  const out = {};
+  let tr;
+  try {
+    tr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  } catch (e) {
+    return out;
+  }
+  const size = 160;
+  tr.setPixelRatio(1);
+  tr.setSize(size, size, false);
+  tr.setClearColor(0x000000, 0);
+  tr.toneMapping = THREE.ACESFilmicToneMapping;
+  tr.toneMappingExposure = 1.1;
+  tr.outputColorSpace = THREE.SRGBColorSpace;
+
+  const s = new THREE.Scene();
+  s.environment = scene.environment;
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 12);
+  cam.position.set(0.7, 0.8, 2.0);
+  cam.lookAt(0, 0, 0);
+
+  const l1 = new THREE.DirectionalLight(0xffd2a0, 2.8);
+  l1.position.set(2, 3, 2.4);
+  s.add(l1);
+  const l2 = new THREE.DirectionalLight(0x9fb6ff, 0.8);
+  l2.position.set(-2, 1, 1.5);
+  s.add(l2);
+  s.add(new THREE.HemisphereLight(0xffe0bd, 0x1a0f08, 1.1));
+
+  FRUIT_DEFS.forEach((def) => {
+    const g = buildFruit(def.id);
+    const box = new THREE.Box3().setFromObject(g);
+    const c = box.getCenter(new THREE.Vector3());
+    g.position.sub(c);
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    g.scale.setScalar(1.12 / sphere.radius);
+    s.add(g);
+    tr.render(s, cam);
+    out[def.id] = tr.domElement.toDataURL('image/png');
+    s.remove(g);
+    disposeTree(g);
+  });
+
+  tr.dispose();
+  tr.forceContextLoss();
+  return out;
+}
+
+/* ================= resize ================= */
+function resize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const halfH = 1.15;
+  const halfW = 1.06;
+  const distH = halfH / Math.tan(vFov / 2);
+  const distW = halfW / (Math.tan(vFov / 2) * camera.aspect);
+  camBaseDist = Math.max(3.7, Math.max(distH, distW));
+  camDist = camBaseDist;
+  camDistGoal = camBaseDist;
+  camera.updateProjectionMatrix();
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+/* ================= loop ================= */
+const clock = new THREE.Clock();
+let gameTime = 0;
+let pointerX = 0;
+let pointerY = 0;
+
+stage.addEventListener('pointermove', (e) => {
+  const rect = stage.getBoundingClientRect();
+  pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+  pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  gameTime += dt;
+  const t = gameTime;
+
+  runTweens(dt);
+
+  displayFruits.forEach((f, i) => {
+    const pop = f.userData.pop || 0;
+    if (pop > 0) f.userData.pop = Math.max(0, pop - dt * 4);
+    f.scale.setScalar(1 + pop * 0.15);
+    f.position.y = f.userData.baseY + Math.sin(t * 1.4 + f.userData.phase) * 0.007 + pop * 0.05;
+    f.rotation.y += Math.sin(t * 0.5 + i) * 0.0004;
+  });
+
+  if (state.blending) {
+    const bt = t - state.blendStart;
+    let spin;
+    if (bt < 2.4) spin = easeInOut(Math.min(1, bt / 0.55)) * 30;
+    else spin = Math.max(0, 1 - (bt - 2.4) / 1.0) * 30;
+
+    blades.rotation.y += spin * dt;
+    liquid.rotation.y += spin * 0.18 * dt;
+    liquidMat.map.offset.x -= spin * 0.012 * dt;
+
+    surface.rotation.z -= spin * 0.28 * dt;
+    const swirling = spin > 4;
+    eye.visible = swirling;
+    if (swirling) {
+      eyeMat.opacity = Math.min(0.85, (spin - 4) / 8);
+      eye.scale.setScalar(0.55 + 0.45 * Math.min(1, (spin - 4) / 9));
+      eye.position.y = JAR_BOTTOM + state.level + 0.006;
+    }
+
+    blender.position.x = (Math.random() - 0.5) * (spin / 30) * 0.007;
+    blender.position.z = (Math.random() - 0.5) * (spin / 30) * 0.005;
+
+    bubbles.forEach((b) => {
+      if (!b.visible) return;
+      b.position.y += b.userData.speed * dt;
+      const top = JAR_BOTTOM + state.level - 0.03;
+      if (b.position.y > top) {
+        b.position.y = JAR_BOTTOM + 0.02;
+        b.position.x = (Math.random() - 0.5) * 0.34;
+        b.position.z = (Math.random() - 0.5) * 0.34;
+      }
+      b.position.x += Math.sin(t * 6 + b.userData.seed * 10) * 0.0008;
+    });
+
+    if (bt > 3.4 && !state.resultShown) finishBlend();
+  } else {
+    blades.rotation.y += dt * 0.2;
+    blender.position.x *= 0.88;
+    blender.position.z *= 0.88;
+  }
+
+  drops.forEach((d) => {
+    if (!d.visible) return;
+    d.userData.life -= dt;
+    if (d.userData.life <= 0) {
+      d.visible = false;
+      return;
+    }
+    d.userData.vel.y -= 3.2 * dt;
+    d.position.addScaledVector(d.userData.vel, dt);
+    d.scale.setScalar(Math.max(0.1, d.userData.life * 1.5));
+  });
+
+  if (surface.visible) surface.scale.setScalar(1 + Math.sin(t * 2.2) * 0.005);
+
+  rim.intensity = 8.4 + Math.sin(t * 3.1) * 0.6 + Math.sin(t * 7.7) * 0.4;
+
+  camDist += (camDistGoal - camDist) * Math.min(1, dt * 3);
+  camera.position.copy(camTarget).addScaledVector(camDir, camDist);
+  camera.position.x += pointerX * 0.05;
+  camera.position.y += pointerY * 0.035 + Math.sin(t * 0.7) * 0.01;
+  camera.lookAt(camTarget);
+
+  renderer.render(scene, camera);
+}
+
+/* ================= boot ================= */
+resize();
+buildTray(makeThumbnails());
+syncUI();
+animate();
+
+</script>
+</body>
+</html>
