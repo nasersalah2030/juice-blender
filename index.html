@@ -889,8 +889,8 @@ const glassMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 1,
   clearcoatRoughness: 0.04,
   transparent: true,
-  opacity: 0.14,
-  envMapIntensity: 1.1,
+  opacity: 0.105,
+  envMapIntensity: 1.15,
   side: THREE.DoubleSide,
   depthWrite: false,
 });
@@ -1129,14 +1129,14 @@ const swirlTex = swirlTexture();
 const liquidMat = new THREE.MeshPhysicalMaterial({
   color: 0xffa429,
   map: swirlTex,
-  roughness: 0.12,
+  roughness: 0.09,
   metalness: 0,
   clearcoat: 1,
-  clearcoatRoughness: 0.05,
+  clearcoatRoughness: 0.04,
   emissive: 0x000000,
   emissiveIntensity: 1,
   transparent: true,
-  opacity: 0.86,
+  opacity: 0.9,
   envMapIntensity: 1.15,
   depthWrite: false,
 });
@@ -1196,13 +1196,14 @@ function swirlSurfaceTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#dcdcdc';
+  ctx.fillStyle = '#ececec';
   ctx.fillRect(0, 0, 256, 256);
   ctx.translate(128, 128);
-  for (let i = 0; i < 7; i++) {
+  // very faint spiral: only reads as motion while the blades are spinning
+  for (let i = 0; i < 5; i++) {
     ctx.beginPath();
-    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.16)';
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.07)';
+    ctx.lineWidth = 5;
     for (let a = 0; a < Math.PI * 5; a += 0.06) {
       const r = 6 + a * 8.2 + i * 1.6;
       if (r > 126) break;
@@ -1213,6 +1214,15 @@ function swirlSurfaceTexture() {
     }
     ctx.stroke();
   }
+  // darker rim so the surface reads as a shallow liquid, not a flat lid
+  const rg = ctx.createRadialGradient(0, 0, 40, 0, 0, 128);
+  rg.addColorStop(0, 'rgba(0,0,0,0)');
+  rg.addColorStop(0.72, 'rgba(0,0,0,0.05)');
+  rg.addColorStop(1, 'rgba(0,0,0,0.30)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(0, 0, 128, 0, Math.PI * 2);
+  ctx.fill();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
