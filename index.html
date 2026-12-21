@@ -1744,13 +1744,13 @@ const pickables = [];
 
 (function layoutFruits() {
   // arc leaves the middle-front free so the blender's press button stays visible
-  const angles = [-88, -71, -54, -37, -20, 20, 37, 54, 71, 88];
+  const angles = [-86, -71, -56, -41, -26, 26, 41, 56, 71, 86];
   FRUIT_DEFS.forEach((def, i) => {
     const g = buildFruit(def.id);
     const a = THREE.MathUtils.degToRad(angles[i % angles.length]);
-    const radius = 0.86 + (i % 2) * 0.14;
+    const radius = 0.78;
     g.position.set(Math.sin(a) * radius, 0, Math.cos(a) * radius * 0.6 + 0.3);
-    g.scale.setScalar(0.8);
+    g.scale.setScalar(0.7);
     g.rotation.y = -a * 0.8 + (Math.random() - 0.5) * 0.4;
 
     const box = new THREE.Box3().setFromObject(g);
