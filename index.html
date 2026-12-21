@@ -761,6 +761,9 @@ function defOf(id) {
 const WA_NUMBER = ''; // رقم مؤقت لحد ما يبعت الرقم الصح
 const MAX_FRUITS = 9;
 
+const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+const ar = (n) => String(n).replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+
 const BASE_TOP = 0.34;   // سطح قاعدة الخلاط
 const JAR_TOP = 1.58;    // فتحة الجرّة
 const JAR_BOTTOM = BASE_TOP + 0.05;
@@ -803,6 +806,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
@@ -1000,6 +1004,11 @@ for (let i = 0; i <= JAR_SEG; i++) {
   const r = 0.355 + Math.pow(t, 0.7) * 0.105;
   jarPts.push(new THREE.Vector2(r, y));
 }
+function jarInnerRadius(y) {
+  const t = Math.min(1, Math.max(0, (y - JAR_BOTTOM) / (JAR_TOP - JAR_BOTTOM)));
+  return 0.355 + Math.pow(t, 0.7) * 0.105 - 0.016;
+}
+
 const jar = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 56), glassMat);
 jar.renderOrder = 6;
 blender.add(jar);
@@ -1119,7 +1128,17 @@ const liquidMat = new THREE.MeshStandardMaterial({
   transparent: false,
   envMapIntensity: 0.8,
 });
-const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.35, 1, 36, 1, false), liquidMat);
+const liquidPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), JAR_BOTTOM + 0.02);
+liquidMat.clippingPlanes = [liquidPlane];
+liquidMat.clipShadows = false;
+
+const liquidPts = [new THREE.Vector2(0.001, JAR_BOTTOM)];
+for (let i = 0; i <= 26; i++) {
+  const t = i / 26;
+  const y = JAR_BOTTOM + t * (JAR_TOP - JAR_BOTTOM);
+  liquidPts.push(new THREE.Vector2(Math.max(0.02, jarInnerRadius(y)), y));
+}
+const liquid = new THREE.Mesh(new THREE.LatheGeometry(liquidPts, 48), liquidMat);
 liquid.renderOrder = 2;
 liquid.visible = false;
 blender.add(liquid);
@@ -1133,7 +1152,7 @@ const surfaceMat = new THREE.MeshStandardMaterial({
   opacity: 0.98,
   envMapIntensity: 0.8,
 });
-const surface = new THREE.Mesh(new THREE.CircleGeometry(0.442, 40), surfaceMat);
+const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 48), surfaceMat);
 surface.rotation.x = -Math.PI / 2;
 surface.renderOrder = 3;
 surface.visible = false;
@@ -1295,17 +1314,16 @@ function updateJuiceColor(instant) {
 }
 
 function setLevel(h) {
-  const hh = Math.max(0.001, h);
-  const tt = Math.min(1, hh / (JAR_TOP - JAR_BOTTOM));
-  const rr = (0.34 + Math.pow(tt, 0.7) * 0.095) / 0.44;
-  liquid.scale.set(rr, hh, rr);
-  surface.scale.setScalar(rr);
-  liquid.position.y = JAR_BOTTOM + hh / 2;
-  surface.position.y = JAR_BOTTOM + hh + 0.002;
-  juiceLight.position.y = JAR_BOTTOM + hh * 0.6;
-  eye.position.y = JAR_BOTTOM + hh + 0.006;
-  ripple.position.y = JAR_BOTTOM + hh + 0.012;
-  state.level = h;
+  const hh = Math.max(0.002, h);
+  const y = JAR_BOTTOM + hh;
+  liquidPlane.constant = y;
+  const r = Math.max(0.05, jarInnerRadius(y) * 0.995);
+  surface.scale.setScalar(r);
+  surface.position.y = y + 0.0015;
+  juiceLight.position.y = JAR_BOTTOM + hh * 0.62;
+  eye.position.y = y + 0.006;
+  ripple.position.y = y + 0.012;
+  state.level = hh;
 }
 setLevel(0.02);
 
@@ -1467,10 +1485,10 @@ function syncUI() {
     const n = counts[id] || 0;
     chip.classList.toggle('on', n > 0);
     const badge = chip.querySelector('.badge');
-    if (badge) badge.textContent = String(n);
+    if (badge) badge.textContent = ar(n);
   });
 
-  counterNumEl.textContent = String(state.fruits.length);
+  counterNumEl.textContent = ar(state.fruits.length);
   counterEl.hidden = state.fruits.length === 0;
   blendBtn.disabled = state.fruits.length === 0 || state.blending;
   resetBtn.disabled = state.fruits.length === 0 || state.blending;
@@ -1520,7 +1538,7 @@ function showResult() {
   const cupName =
     names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.slice(0, -1).join(' و') + ' و' + names[names.length - 1];
   cupNameEl.textContent = cupName;
-  cupSubEl.textContent = state.fruits.length + ' فاكهة • كوب طازة';
+  cupSubEl.textContent = ar(state.fruits.length) + ' فاكهة • كوب طازة';
 
   cupListEl.innerHTML = '';
   const counts = {};
@@ -1531,7 +1549,7 @@ function showResult() {
     const dot = document.createElement('i');
     dot.style.background = '#' + new THREE.Color(def.juice).getHexString();
     li.appendChild(dot);
-    li.appendChild(document.createTextNode(def.name + (n > 1 ? ' ×' + n : '')));
+    li.appendChild(document.createTextNode(def.name + (n > 1 ? ' ×' + ar(n) : '')));
     cupListEl.appendChild(li);
   });
 
@@ -1575,7 +1593,7 @@ function orderText() {
   const counts = {};
   state.fruits.forEach((f) => (counts[f.def.name] = (counts[f.def.name] || 0) + 1));
   const detail = Object.entries(counts)
-    .map(([n, c]) => (c > 1 ? n + ' ×' + c : n))
+    .map(([n, c]) => (c > 1 ? n + ' ×' + ar(c) : n))
     .join('، ');
   return (
     'أهلاً،\n' +
