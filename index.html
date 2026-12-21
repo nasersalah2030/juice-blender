@@ -1283,6 +1283,7 @@ const state = {
   resultShown: false,
   juiceColor: new THREE.Color(0xffa429),
   level: 0,
+  surfaceR: 0.35,
 };
 
 const targetLevel = () => Math.min(0.14 + state.fruits.length * 0.085, 0.86);
@@ -1318,6 +1319,7 @@ function setLevel(h) {
   const y = JAR_BOTTOM + hh;
   liquidPlane.constant = y;
   const r = Math.max(0.05, jarInnerRadius(y) * 0.995);
+  state.surfaceR = r;
   surface.scale.setScalar(r);
   surface.position.y = y + 0.0015;
   juiceLight.position.y = JAR_BOTTOM + hh * 0.62;
@@ -1803,7 +1805,7 @@ function animate() {
     d.scale.setScalar(Math.max(0.1, d.userData.life * 1.5));
   });
 
-  if (surface.visible) surface.scale.setScalar(1 + Math.sin(t * 2.2) * 0.005);
+  if (surface.visible) surface.scale.setScalar((state.surfaceR || 0.35) * (1 + Math.sin(t * 2.2) * 0.005));
 
   rim.intensity = 8.4 + Math.sin(t * 3.1) * 0.6 + Math.sin(t * 7.7) * 0.4;
 
