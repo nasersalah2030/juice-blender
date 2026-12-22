@@ -400,6 +400,17 @@ body{
   display:block;
 }
 
+.ver{
+  position:fixed;
+  bottom:4px;
+  left:8px;
+  font-size:9px;
+  letter-spacing:.5px;
+  color:rgba(255,255,255,.22);
+  pointer-events:none;
+  z-index:5;
+}
+
 </style>
 </head>
 <body>
@@ -433,6 +444,7 @@ body{
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
+    <span class="ver" id="ver">v41</span>
   </footer>
 </div>
 
@@ -457,7 +469,7 @@ body{
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js?v=41"
   }
 }
 </script>
@@ -1087,6 +1099,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
+const BUILD_VERSION = 'v41';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -2565,6 +2578,7 @@ function showResult() {
 
   sheet.hidden = false;
   requestAnimationFrame(() => sheet.classList.add('show'));
+  setTimeout(prepareOrderCard, 80);
   hintEl.classList.add('gone');
 }
 
@@ -2759,32 +2773,48 @@ function dataURLToBlob(url) {
   return new Blob([arr], { type: mime });
 }
 
+let orderShareFile = null;
+
+// بنجهّز صورة الطلب قبل الضغط، عشان الضغط نفسه يفضل لمسة واحدة سريعة
+function prepareOrderCard() {
+  orderShareFile = null;
+  try {
+    const dataUrl = buildOrderCard();
+    if (!dataUrl) return;
+    orderShareFile = new File([dataURLToBlob(dataUrl)], 'asir-harby.png', { type: 'image/png' });
+    console.log('[order] card ready', BUILD_VERSION);
+  } catch (e) {
+    console.log('[order] card failed', e && e.message);
+  }
+}
+
 function openWhatsApp() {
   if (!WHATSAPP_NUMBER) return; // مفيش رقم = مفيش طلب
   const text = orderText();
-  let shared = false;
-  try {
-    if (navigator.canShare) {
-      const dataUrl = buildOrderCard();
-      if (dataUrl) {
-        const file = new File([dataURLToBlob(dataUrl)], 'asir-harby.png', { type: 'image/png' });
-        if (navigator.canShare({ files: [file] })) {
-          shared = true;
-          navigator.share({ files: [file], text: text, title: 'طلب عصير حربي' }).catch((err) => {
-            // لو المشاركة اتلغت من المستخدم مفيش داعي لحاجة، أي فشل تاني يروح للينك النصي
-            if (!err || err.name !== 'AbortError') {
-              window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  const waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text);
+  const file = orderShareFile;
+  const canFiles = file && navigator.canShare && navigator.canShare({ files: [file] });
+  if (canFiles) {
+    try {
+      const p = navigator.share({ files: [file], text: text, title: 'طلب عصير حربي' });
+      if (p && p.then) {
+        p.then(() => console.log('[order] shared'))
+          .catch((err) => {
+            if (err && err.name === 'AbortError') {
+              console.log('[order] cancelled by user');
+              return;
             }
+            console.log('[order] share failed -> wa.me', err && err.name);
+            location.href = waUrl;
           });
-        }
       }
+      return;
+    } catch (e) {
+      console.log('[order] share threw -> wa.me', e && e.name);
     }
-  } catch (e) {
-    shared = false;
   }
-  if (!shared) {
-    window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
-  }
+  console.log('[order] text link');
+  location.href = waUrl;
 }
 
 /* ================= events ================= */
