@@ -1,7 +1,7 @@
 /* عصير حربي — service worker
    نسخة الكاش متغيّرة مع رقم البناء، والتنقّل بيجيب الشبكة الأول
    عشان أي نشر جديد يبان على طول (GitHub Pages بيعمل كاش ١٠ دقايق). */
-const VERSION = 'v51';
+const VERSION = 'v52';
 const CACHE = 'asir-harby-' + VERSION;
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js?v=43';
 const SHELL = [

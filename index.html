@@ -466,28 +466,91 @@ body{
 }
 
 /* ---------- تثبيت التطبيق ---------- */
-.install{
-  position:absolute;
-  top:14px;
-  left:14px;
-  height:32px;
-  padding:0 12px;
-  border-radius:999px;
-  border:1px solid rgba(255,196,107,.4);
-  background:rgba(255,196,107,.12);
-  color:#ffd9a3;
-  font-family:inherit;
-  font-size:12px;
-  font-weight:600;
+.install-bar{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:8px 12px 0;
+  padding:8px 10px;
+  border-radius:14px;
+  border:1px solid rgba(255,196,107,.35);
+  background:linear-gradient(180deg,rgba(255,196,107,.16),rgba(255,196,107,.07));
   z-index:6;
 }
-.install:active{background:rgba(255,196,107,.26)}
+.install-bar[hidden]{display:none}
+.install-txt{
+  flex:1;
+  font-size:11.5px;
+  line-height:1.5;
+  color:#f0dfc9;
+}
+.install-go{
+  flex:0 0 auto;
+  height:34px;
+  padding:0 14px;
+  border:0;
+  border-radius:10px;
+  background:linear-gradient(180deg,#ffc46b,#f0a03a);
+  color:#2a1707;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:800;
+}
+.install-go:active{filter:brightness(.94)}
+.install-x{
+  flex:0 0 auto;
+  width:30px;
+  height:30px;
+  border:0;
+  border-radius:9px;
+  background:rgba(255,255,255,.07);
+  color:#d9c7b3;
+  font-family:inherit;
+  font-size:17px;
+  line-height:1;
+}
 .ios-install{
   margin:8px 0 0;
   font-size:11.5px;
   line-height:1.6;
   color:#c9b7a5;
   text-align:center;
+}
+
+/* ---------- شيت خطوات التثبيت ---------- */
+.steps{
+  position:fixed;
+  inset:0;
+  z-index:40;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  background:rgba(6,4,3,.62);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  padding:16px;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+}
+.steps[hidden]{display:none}
+.steps-card{
+  width:100%;
+  max-width:420px;
+  background:#17100b;
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:18px 16px 14px;
+}
+.steps-card h3{
+  margin:0 0 10px;
+  font-size:16px;
+  color:#f4e7d6;
+}
+.steps-card p{
+  margin:0 0 14px;
+  font-size:13.5px;
+  line-height:1.85;
+  color:#d6c6b4;
 }
 
 /* ---------- الشاشة الكاملة ومنطقة الأمان ---------- */
@@ -502,6 +565,11 @@ body{
 </head>
 <body>
 <div id="app">
+  <div class="install-bar" id="installBar" hidden>
+    <span class="install-txt">ثبّتها على شاشتك الرئيسية وتفتح زي أي تطبيق</span>
+    <button id="installGo" class="install-go" type="button">ثبّت التطبيق</button>
+    <button id="installX" class="install-x" type="button" aria-label="إغلاق">×</button>
+  </div>
   <header class="top">
     <button id="mute" class="mute" type="button" aria-label="كتم الصوت" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
@@ -511,7 +579,7 @@ body{
       </svg>
     </button>
     <div class="brand"><span class="dot"></span><span>عصير حربي</span></div>
-    <button id="install" class="install" type="button" hidden>ثبّت التطبيق</button>
+
     <h1>خلّاط العصير</h1>
     <p class="sub">اختار الفواكه، نزّلها في الخلاط، ولما تخلص ابعت طلبك على واتساب.</p>
     <p class="ios-install" id="iosInstall" hidden>عشان تثبّتها: من سفاري اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</p>
@@ -534,7 +602,7 @@ body{
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="pourBtn" class="btn primary" hidden>صب العصير</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v51</span>
+    <span class="ver" id="ver">v52</span>
   </footer>
 </div>
 
@@ -553,6 +621,14 @@ body{
     <p class="order-sum" id="orderSum"></p>
     <button id="order" class="btn whatsapp" disabled>اطلب على واتساب</button>
     <button id="again" class="btn ghost wide">اخلط كوب تاني</button>
+  </div>
+</div>
+
+<div class="steps" id="steps" hidden>
+  <div class="steps-card" role="dialog" aria-labelledby="stepsTitle">
+    <h3 id="stepsTitle">تثبيت التطبيق</h3>
+    <p id="stepsBody"></p>
+    <button id="stepsClose" class="btn ghost wide" type="button">تمام</button>
   </div>
 </div>
 
@@ -1191,7 +1267,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v51';
+const BUILD_VERSION = 'v52';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1440,7 +1516,12 @@ const BLADE_Y = JAR_BOTTOM + 0.11;
 /* ================= dom ================= */
 const canvas = document.getElementById('scene');
 const pourBtn = document.getElementById('pourBtn');
-const installBtn = document.getElementById('install');
+const installBar = document.getElementById('installBar');
+const installGo = document.getElementById('installGo');
+const installX = document.getElementById('installX');
+const stepsEl = document.getElementById('steps');
+const stepsBody = document.getElementById('stepsBody');
+const stepsClose = document.getElementById('stepsClose');
 const iosInstallEl = document.getElementById('iosInstall');
 const stage = document.getElementById('stage');
 const trayEl = document.getElementById('fruits');
@@ -3334,35 +3415,77 @@ const isStandalone =
   window.navigator.standalone === true;
 
 let installPrompt = null;
+const INSTALL_KEY = 'asir-harby-install-dismissed';
+
+function hideInstallBar(remember) {
+  installBar.hidden = true;
+  if (remember) {
+    try {
+      localStorage.setItem(INSTALL_KEY, '1');
+    } catch (e) {
+      /* الوضع الخاص بيمنع التخزين */
+    }
+  }
+}
+
+function maybeShowInstallBar() {
+  if (isStandalone) return;
+  let dismissed = false;
+  try {
+    dismissed = localStorage.getItem(INSTALL_KEY) === '1';
+  } catch (e) {
+    dismissed = false;
+  }
+  if (!dismissed) installBar.hidden = false;
+}
+
+function showSteps() {
+  const android =
+    'من كروم: دوس على التلات نقط فوق على اليمين، بعدين <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.';
+  const ios =
+    'من سفاري: دوس زر المشاركة تحت (المربع اللي فيه سهم لفوق)، وانزل لـ<b>إضافة إلى الشاشة الرئيسية</b> وبعدين <b>إضافة</b>.';
+  stepsBody.innerHTML = isIOS ? ios : isAndroid ? android : android + '<br><br>' + ios;
+  stepsEl.hidden = false;
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   installPrompt = e;
-  if (!isStandalone) installBtn.hidden = false;
+  maybeShowInstallBar();
 });
 
-installBtn.addEventListener('click', async () => {
-  if (!installPrompt) return;
-  installBtn.hidden = true;
-  try {
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-  } catch (e) {
-    /* المستخدم قفل القائمة */
+installGo.addEventListener('click', async () => {
+  if (installPrompt) {
+    const p = installPrompt;
+    installPrompt = null;
+    hideInstallBar(true);
+    try {
+      p.prompt();
+      await p.userChoice;
+    } catch (e) {
+      /* المستخدم قفل القائمة */
+    }
+    return;
   }
-  installPrompt = null;
+  // المتصفح لسه ما عرضش التثبيت لوحده — بنوريه الخطوات بإيده
+  showSteps();
 });
 
-window.addEventListener('appinstalled', () => {
-  installBtn.hidden = true;
-  iosInstallEl.hidden = true;
+installX.addEventListener('click', () => hideInstallBar(true));
+stepsClose.addEventListener('click', () => (stepsEl.hidden = true));
+stepsEl.addEventListener('click', (e) => {
+  if (e.target === stepsEl) stepsEl.hidden = true;
 });
 
-// آيفون/آيباد: مفيش beforeinstallprompt، فبنقولّه يعملها من زر المشاركة
+window.addEventListener('appinstalled', () => hideInstallBar(true));
+
+// آيفون/آيباد: مفيش beforeinstallprompt، فبنوريه الخطوات بإيده
 const isIOS =
   /iphone|ipad|ipod/i.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (isIOS && !isStandalone) iosInstallEl.hidden = false;
+const isAndroid = /android/i.test(navigator.userAgent);
+
+maybeShowInstallBar();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
