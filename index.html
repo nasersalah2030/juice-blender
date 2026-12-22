@@ -481,6 +481,14 @@ const FRUIT_DEFS = [
   { id: 'watermelon', name: 'بطيخ',    juice: 0xf2534a },
   { id: 'grapes',     name: 'عنب',     juice: 0x8d4aa0 },
   { id: 'pineapple',  name: 'أناناس',  juice: 0xf0c23a },
+  { id: 'mandarin',   name: 'يوسفي',   juice: 0xff9f1c },
+  { id: 'kiwi',       name: 'كيوي',    juice: 0x9ccb3b },
+  { id: 'pomegranate',name: 'رمان',    juice: 0xd0304f },
+  { id: 'berry',      name: 'توت',     juice: 0x4a3f8f },
+  { id: 'peach',      name: 'خوخ',     juice: 0xf08a5d },
+  { id: 'pear',       name: 'كمثرى',   juice: 0xdfe07a },
+  { id: 'plum',       name: 'برقوق',   juice: 0x8a3b6b },
+  { id: 'melon',      name: 'شمام',    juice: 0xf3c46a },
 ];
 
 /* ------------------------------------------------------------------
@@ -506,11 +514,16 @@ function solidMat(hex, roughness = 0.4) {
 }
 
 function bodyMat(roughness = 0.45) {
-  return new THREE.MeshStandardMaterial({
+  return new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     roughness,
     metalness: 0.02,
-    envMapIntensity: 0.9,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.42,
+    sheen: 0.35,
+    sheenRoughness: 0.7,
+    sheenColor: new THREE.Color(0xfff0d8),
+    envMapIntensity: 1.05,
   });
 }
 
@@ -871,6 +884,163 @@ function buildPineapple() {
   return g;
 }
 
+
+function buildMandarin() {
+  const g = new THREE.Group();
+  const geo = blob(30, 24, (n, v, c) => {
+    const bump = 1 + noise3(n.x * 4, n.y * 4, n.z * 4) * 0.016;
+    c.setHex(0xf07d10).lerp(new THREE.Color(0xffb648), clamp01(n.y * 0.6 + 0.35) * 0.7);
+    return 0.152 * bump;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.5));
+  mesh.scale.set(1, 0.88, 1);
+  g.add(mesh);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.03, 7), stemMat());
+  stem.position.y = 0.14;
+  g.add(stem);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), leafMat());
+  leaf.scale.set(1.5, 0.16, 0.75);
+  leaf.position.set(0.05, 0.152, 0.01);
+  leaf.rotation.set(0.1, 0.3, -0.45);
+  g.add(leaf);
+  return g;
+}
+
+function buildKiwi() {
+  const g = new THREE.Group();
+  const geo = blob(28, 22, (n, v, c) => {
+    const fuzz = noise3(n.x * 22, n.y * 22, n.z * 22) * 0.012;
+    c.setHex(0x8a6b45).lerp(new THREE.Color(0xa98757), clamp01(n.y * 0.5 + 0.4) * 0.5);
+    return 0.128 + fuzz;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.78));
+  mesh.scale.set(1, 1.12, 1);
+  g.add(mesh);
+  return g;
+}
+
+function buildPomegranate() {
+  const g = new THREE.Group();
+  const geo = blob(32, 26, (n, v, c) => {
+    const bump = 1 + noise3(n.x * 3.4, n.y * 3.4, n.z * 3.4) * 0.014;
+    c.setHex(0xa81b34).lerp(new THREE.Color(0xe0405a), clamp01(n.y * 0.55 + 0.4) * 0.65);
+    return 0.163 * bump;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.4));
+  mesh.scale.set(1, 0.96, 1);
+  g.add(mesh);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.055, 5), stemMat());
+    sp.position.set(Math.cos(a) * 0.022, 0.168, Math.sin(a) * 0.022);
+    sp.rotation.z = -Math.cos(a) * 0.4;
+    sp.rotation.x = Math.sin(a) * 0.4;
+    g.add(sp);
+  }
+  return g;
+}
+
+function buildBerry() {
+  const g = new THREE.Group();
+  const berry = new THREE.SphereGeometry(1, 12, 10);
+  const rows = [
+    { y: 0.09, n: 3, r: 0.042 },
+    { y: 0.035, n: 5, r: 0.062 },
+    { y: -0.025, n: 5, r: 0.055 },
+    { y: -0.075, n: 3, r: 0.035 },
+  ];
+  rows.forEach((row, ri) => {
+    for (let i = 0; i < row.n; i++) {
+      const a = (i / row.n) * Math.PI * 2 + ri * 0.8;
+      const m = new THREE.Mesh(berry, solidMat(ri % 2 ? 0x3b3477 : 0x51489a, 0.42));
+      m.scale.setScalar(0.03 + Math.random() * 0.005);
+      m.position.set(Math.cos(a) * row.r, row.y + (Math.random() - 0.5) * 0.012, Math.sin(a) * row.r);
+      g.add(m);
+    }
+  });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.045, 6), stemMat());
+  stem.position.y = 0.13;
+  g.add(stem);
+  return g;
+}
+
+function buildPeach() {
+  const g = new THREE.Group();
+  const geo = blob(32, 26, (n, v, c) => {
+    // crease along the front
+    const crease = 1 - 0.09 * Math.exp(-Math.pow((Math.atan2(n.z, n.x) - Math.PI / 2) / 0.22, 2));
+    const bump = 1 + noise3(n.x * 3.6, n.y * 3.6, n.z * 3.6) * 0.012;
+    c.setHex(0xe8734a).lerp(new THREE.Color(0xffc98a), clamp01(n.y * 0.6 + 0.4) * 0.6);
+    return 0.158 * bump * crease;
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.72));
+  mesh.scale.set(1, 0.95, 1);
+  g.add(mesh);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.03, 7), stemMat());
+  stem.position.y = 0.152;
+  g.add(stem);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), leafMat());
+  leaf.scale.set(1.6, 0.15, 0.7);
+  leaf.position.set(0.055, 0.162, 0);
+  leaf.rotation.set(0.12, 0.35, -0.4);
+  g.add(leaf);
+  return g;
+}
+
+function buildPear() {
+  const g = new THREE.Group();
+  const geo = blob(30, 26, (n, v, c) => {
+    const t = clamp01((n.y + 1) / 2);
+    const r = 0.72 + 0.5 * Math.pow(1 - t, 1.4);
+    c.setHex(0xbfcf5a).lerp(new THREE.Color(0xefef9a), clamp01(t * 1.1) * 0.7);
+    return 0.155 * r * (1 + noise3(n.x * 3, n.y * 3, n.z * 3) * 0.01);
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.55));
+  mesh.scale.set(1, 1.25, 1);
+  g.add(mesh);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.06, 7), stemMat());
+  stem.position.set(0.004, 0.24, 0);
+  stem.rotation.z = 0.12;
+  g.add(stem);
+  return g;
+}
+
+function buildPlum() {
+  const g = new THREE.Group();
+  const geo = blob(30, 26, (n, v, c) => {
+    const crease = 1 - 0.07 * Math.exp(-Math.pow((Math.atan2(n.z, n.x) - Math.PI / 2) / 0.2, 2));
+    c.setHex(0x6c2a55).lerp(new THREE.Color(0xa14d84), clamp01(n.y * 0.6 + 0.4) * 0.55);
+    return 0.15 * crease * (1 + noise3(n.x * 4, n.y * 4, n.z * 4) * 0.01);
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.32));
+  mesh.scale.set(1, 1.08, 1);
+  g.add(mesh);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.03, 6), stemMat());
+  stem.position.y = 0.163;
+  g.add(stem);
+  return g;
+}
+
+function buildMelon() {
+  const g = new THREE.Group();
+  const geo = blob(34, 26, (n, v, c) => {
+    // netted skin
+    const u = Math.atan2(n.z, n.x);
+    const lat = Math.asin(Math.max(-1, Math.min(1, n.y)));
+    const net = Math.abs(Math.sin(u * 13 + lat * 9)) * Math.abs(Math.sin(lat * 15));
+    c.setHex(0xd9c98a).lerp(new THREE.Color(0xb8a76a), net * 0.55);
+    c.lerp(new THREE.Color(0xf0e6bd), clamp01(n.y * 0.5 + 0.4) * 0.35);
+    return 0.168 * (1 + noise3(n.x * 4, n.y * 4, n.z * 4) * 0.008);
+  });
+  const mesh = new THREE.Mesh(geo, bodyMat(0.66));
+  mesh.scale.set(1, 0.94, 1);
+  g.add(mesh);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.028, 7), stemMat());
+  stem.position.y = 0.155;
+  g.add(stem);
+  return g;
+}
+
 const BUILDERS = {
   orange: buildOrange,
   mango: buildMango,
@@ -882,6 +1052,14 @@ const BUILDERS = {
   watermelon: buildWatermelon,
   grapes: buildGrapes,
   pineapple: buildPineapple,
+  mandarin: buildMandarin,
+  kiwi: buildKiwi,
+  pomegranate: buildPomegranate,
+  berry: buildBerry,
+  peach: buildPeach,
+  pear: buildPear,
+  plum: buildPlum,
+  melon: buildMelon,
 };
 
 function buildFruit(id) {
@@ -1941,21 +2119,28 @@ cupGroup.visible = false;
 
 /* ================= display fruits ================= */
 const displayFruits = [];
+const jarFruits = [];
 const pickables = [];
 
 (function layoutFruits() {
-  // arc leaves the middle-front free so the blender's press button stays visible
-  const angles = [-86, -71, -56, -41, -26, 26, 41, 56, 71, 86];
+  const frontAngles = [-90, -72, -54, -36, -20, 20, 36, 54, 72, 90];
+  const backAngles = [-80, -57, -34, -11, 11, 34, 57, 80];
   FRUIT_DEFS.forEach((def, i) => {
     const g = buildFruit(def.id);
-    const a = THREE.MathUtils.degToRad(angles[i % angles.length]);
-    const radius = 0.78;
-    g.position.set(Math.sin(a) * radius, 0, Math.cos(a) * radius * 0.6 + 0.3);
-    g.scale.setScalar(0.7);
+    const back = i >= 10;
+    const a = THREE.MathUtils.degToRad(back ? backAngles[i - 10] : frontAngles[i]);
+    if (back) {
+      g.position.set(Math.sin(a) * 1.02, 0, -0.46 - Math.cos(a) * 0.4);
+      g.scale.setScalar(0.52);
+    } else {
+      g.position.set(Math.sin(a) * 0.82, 0, Math.cos(a) * 0.82 * 0.6 + 0.3);
+      g.scale.setScalar(0.54);
+    }
     g.rotation.y = -a * 0.8 + (Math.random() - 0.5) * 0.4;
 
     const box = new THREE.Box3().setFromObject(g);
     g.position.y = -box.min.y + 0.004;
+    if (back) g.position.y += 0.05;
 
     g.userData.def = def;
     g.userData.baseY = g.position.y;
@@ -2012,6 +2197,9 @@ function setLevel(h) {
   const hh = Math.max(0.002, h);
   const y = JAR_BOTTOM + hh;
   liquidPlane.constant = y;
+  jarFruits.forEach((f, i) => {
+    f.position.y = JAR_BOTTOM + hh + 0.055 + (i % 2) * 0.045;
+  });
   const r = Math.max(0.05, jarInnerRadius(y) * 0.995);
   state.surfaceR = r;
   surface.scale.setScalar(r);
@@ -2123,8 +2311,15 @@ function addFruit(def, sourcePos) {
         },
         () => {
           splash(landing);
-          scene.remove(flyer);
-          disposeTree(flyer);
+          flyer.scale.setScalar(0.34);
+          flyer.position.set(
+            (Math.random() - 0.5) * 0.18,
+            JAR_BOTTOM + state.level + 0.06,
+            (Math.random() - 0.5) * 0.18
+          );
+          flyer.rotation.set(Math.random() * 0.6, Math.random() * Math.PI, Math.random() * 0.5);
+          jarTilt.add(flyer);
+          jarFruits.push(flyer);
           inFlight = Math.max(0, inFlight - 1);
           if (inFlight === 0 && blendQueued) {
             blendQueued = false;
@@ -2216,6 +2411,18 @@ function startBlend() {
   state.blending = true;
   state.blendStart = gameTime;
   audio.motorStart();
+  jarFruits.forEach((f, i) => {
+    const s0 = f.scale.x;
+    tween(1.0, (k) => {
+      f.scale.setScalar(s0 * (1 - k));
+      f.rotation.y += 0.12;
+      f.position.y -= 0.0018;
+    }, () => {
+      jarTilt.remove(f);
+      disposeTree(f);
+    }, i * 0.06);
+  });
+  jarFruits.length = 0;
   blendBtn.disabled = true;
   resetBtn.disabled = true;
   blendBtn.textContent = 'بيعصر…';
@@ -2384,8 +2591,13 @@ function resetAll() {
   strawPickers.forEach((g) => (g.visible = false));
   displayFruits.forEach((f) => {
     f.visible = true;
-    f.scale.setScalar(0.7);
+    f.scale.setScalar(0.58);
   });
+  jarFruits.forEach((f) => {
+    jarTilt.remove(f);
+    disposeTree(f);
+  });
+  jarFruits.length = 0;
   state.fruits = [];
   state.resultShown = false;
   state.blending = false;
