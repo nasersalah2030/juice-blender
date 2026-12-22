@@ -1058,6 +1058,41 @@ const audio = {
     }, 460);
   },
 
+  pourStart() {
+    const ctx = this.ready();
+    if (!ctx || this.pourNodes) return;
+    const t = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.13, t + 0.25);
+    out.connect(this.master);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(700, t);
+    bp.frequency.linearRampToValueAtTime(1400, t + 1.2);
+    bp.Q.value = 0.8;
+    bp.connect(out);
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.loop = true;
+    n.connect(bp);
+    n.start(t);
+    this.pourNodes = { out, noise: n };
+  },
+
+  pourStop() {
+    if (!this.pourNodes || !this.ctx) return;
+    const { out, noise } = this.pourNodes;
+    this.pourNodes = null;
+    const t = this.ctx.currentTime;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    setTimeout(() => {
+      try { noise.stop(); } catch (e) {}
+    }, 320);
+  },
+
   finish() {
     const ctx = this.ready();
     if (!ctx) return;
@@ -1507,8 +1542,10 @@ function highlightStrip(angle, width, height, opacity) {
   m.renderOrder = 8;
   return m;
 }
-blender.add(highlightStrip(2.5, 0.2, 1.02, 0.4));
-blender.add(highlightStrip(-0.75, 0.09, 0.96, 0.24));
+const highlightA = highlightStrip(2.5, 0.2, 1.02, 0.4);
+const highlightB = highlightStrip(-0.75, 0.09, 0.96, 0.24);
+blender.add(highlightA);
+blender.add(highlightB);
 
 // handle
 const handleCurve = new THREE.CatmullRomCurve3([
@@ -1738,6 +1775,170 @@ ripple.rotation.x = -Math.PI / 2;
 ripple.visible = false;
 blender.add(ripple);
 
+/* ---------- jar pivot: كل أجزاء الجرة تتجمّع عشان نقدر نميّلها ونصب ---------- */
+const jarPivot = new THREE.Group();
+jarPivot.position.set(0, JAR_BOTTOM, 0);
+blender.add(jarPivot);
+const jarTilt = new THREE.Group();
+jarTilt.position.set(0, -JAR_BOTTOM, 0);
+jarPivot.add(jarTilt);
+
+[jar, jarFloor, rimRing, highlightA, highlightB, handle, blades, liquid, surface, meniscus, eye, ripple, juiceLight]
+  .concat(bubbles, drops)
+  .forEach((o) => jarTilt.add(o));
+
+const spoutAnchor = new THREE.Object3D();
+spoutAnchor.position.set(0, JAR_TOP, 0.44);
+jarTilt.add(spoutAnchor);
+
+/* ================= الكوب والشاليمو ومقابض الاختيار ================= */
+const CUP_STYLES = [
+  { id: 'clear', name: 'كوب شفاف', body: 0xdfeef7, opacity: 0.2, rim: 0xffffff, metal: 0 },
+  { id: 'paper', name: 'كوب ورقي', body: 0xf1e3cb, opacity: 1, rim: 0xd7bd93, metal: 0 },
+  { id: 'metal', name: 'كوب معدني', body: 0x241f1b, opacity: 1, rim: 0xd8a44a, metal: 1 },
+];
+const STRAW_COLORS = [
+  { id: 'coral', name: 'شاليمو مرجاني', hex: 0xff5d73 },
+  { id: 'mint', name: 'شاليمو نعناعي', hex: 0x2fd0a8 },
+  { id: 'violet', name: 'شاليمو بنفسجي', hex: 0x8f6bff },
+];
+
+const CUP_H = 0.36;
+const CUP_R = 0.165;
+
+const cupPts = [];
+for (let i = 0; i <= 14; i++) {
+  const t = i / 14;
+  cupPts.push(new THREE.Vector2(0.1 + Math.pow(t, 0.85) * (CUP_R - 0.1), t * CUP_H));
+}
+const cupGeo = new THREE.LatheGeometry(cupPts, 44);
+
+function cupMaterial(style) {
+  return new THREE.MeshPhysicalMaterial({
+    color: style.body,
+    roughness: style.metal ? 0.28 : 0.35,
+    metalness: style.metal,
+    clearcoat: style.metal ? 0.3 : 1,
+    clearcoatRoughness: 0.08,
+    transparent: style.opacity < 1,
+    opacity: style.opacity,
+    side: THREE.DoubleSide,
+    envMapIntensity: 1.1,
+  });
+}
+
+const cupGroup = new THREE.Group();
+cupGroup.position.set(0, 0, 1.06);
+scene.add(cupGroup);
+
+const cupBody = new THREE.Mesh(cupGeo, cupMaterial(CUP_STYLES[0]));
+cupBody.castShadow = true;
+cupGroup.add(cupBody);
+
+const cupRim = new THREE.Mesh(
+  new THREE.TorusGeometry(CUP_R, 0.009, 8, 44),
+  new THREE.MeshStandardMaterial({ color: CUP_STYLES[0].rim, roughness: 0.3, metalness: 0.4 })
+);
+cupRim.rotation.x = Math.PI / 2;
+cupRim.position.y = CUP_H;
+cupGroup.add(cupRim);
+
+// عصير الكوب
+const cupJuiceMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffa429,
+  roughness: 0.1,
+  metalness: 0,
+  clearcoat: 1,
+  clearcoatRoughness: 0.05,
+  transparent: true,
+  opacity: 0.94,
+  envMapIntensity: 1.1,
+});
+const cupJuice = new THREE.Mesh(new THREE.CylinderGeometry(CUP_R - 0.012, 0.088, 1, 32), cupJuiceMat);
+cupJuice.visible = false;
+cupGroup.add(cupJuice);
+
+// الشاليمو
+const strawGroup = new THREE.Group();
+const strawMat = new THREE.MeshStandardMaterial({ color: STRAW_COLORS[0].hex, roughness: 0.35, metalness: 0.05 });
+const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 14), strawMat);
+straw.position.y = 0.25;
+strawGroup.add(straw);
+const strawBend = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 14), strawMat);
+strawBend.position.set(0, 0.5, 0.05);
+strawBend.rotation.x = 0.9;
+strawGroup.add(strawBend);
+strawGroup.visible = false;
+cupGroup.add(strawGroup);
+
+// خيط العصير وقت الصب
+const streamMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffa429,
+  roughness: 0.08,
+  metalness: 0,
+  clearcoat: 1,
+  transparent: true,
+  opacity: 0.9,
+  envMapIntensity: 1.2,
+});
+const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.018, 1, 12, 1, true), streamMat);
+stream.visible = false;
+scene.add(stream);
+
+/* ---- مقابض الاختيار: أكواب وشاليمو مجسّمة على اللوح ---- */
+const pickerPickables = [];
+const cupPickers = [];
+const strawPickers = [];
+
+CUP_STYLES.forEach((style, i) => {
+  const g = new THREE.Group();
+  const mini = new THREE.Mesh(cupGeo, cupMaterial(style));
+  mini.scale.setScalar(0.5);
+  g.add(mini);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.115, 0.006, 8, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.004;
+  g.add(ring);
+  const a = THREE.MathUtils.degToRad(-58 + i * 17);
+  g.position.set(Math.sin(a) * 1.02, 0, Math.cos(a) * 1.02 * 0.75 + 0.36);
+  g.userData.pick = { type: 'cup', index: i, ring };
+  mini.userData.pick = g.userData.pick;
+  g.visible = false;
+  scene.add(g);
+  cupPickers.push(g);
+  pickerPickables.push(mini);
+});
+
+STRAW_COLORS.forEach((col, i) => {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: col.hex, roughness: 0.35, metalness: 0.05 });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.46, 12), mat);
+  stick.position.y = 0.23;
+  g.add(stick);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.1, 0.006, 8, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.004;
+  g.add(ring);
+  const a = THREE.MathUtils.degToRad(58 - i * 17);
+  g.position.set(Math.sin(a) * 1.02, 0, Math.cos(a) * 1.02 * 0.75 + 0.36);
+  g.userData.pick = { type: 'straw', index: i, ring };
+  stick.userData.pick = g.userData.pick;
+  g.visible = false;
+  scene.add(g);
+  strawPickers.push(g);
+  pickerPickables.push(stick);
+});
+
+const pour = { active: false, tilt: 0, tiltGoal: 0, fill: 0, streaming: false, done: false, cupStyle: 0, strawColor: 0 };
+cupGroup.visible = false;
+
+
 /* ================= display fruits ================= */
 const displayFruits = [];
 const pickables = [];
@@ -1871,7 +2072,7 @@ function splash(at) {
 let inFlight = 0;
 
 function addFruit(def, sourcePos) {
-  if (state.blending || state.resultShown) return;
+  if (state.blending || state.resultShown || pour.active) return;
   if (state.fruits.length >= MAX_FRUITS) return;
 
   state.fruits.push({ def });
@@ -2037,7 +2238,92 @@ function finishBlend() {
   eye.visible = false;
   eyeMat.opacity = 0;
   camDistGoal = camBaseDist;
-  showResult();
+  enterPour();
+}
+
+/* ================= مرحلة الصب ================= */
+function enterPour() {
+  pour.active = true;
+  pour.fill = 0;
+  pour.done = false;
+  pour.streaming = false;
+  pour.tiltGoal = 0;
+  jarPivot.rotation.x = 0;
+  pour.rate = 1.06 / Math.max(0.12, state.level);
+
+  cupGroup.visible = true;
+  cupJuice.visible = false;
+  strawGroup.visible = false;
+  stream.visible = false;
+  cupJuiceMat.color.copy(state.juiceColor);
+  streamMat.color.copy(state.juiceColor);
+
+  cupPickers.forEach((g, i) => {
+    g.visible = true;
+    g.userData.pick.ring.material.opacity = i === pour.cupStyle ? 0.75 : 0;
+  });
+  strawPickers.forEach((g, i) => {
+    g.visible = true;
+    g.userData.pick.ring.material.opacity = i === pour.strawColor ? 0.75 : 0;
+  });
+
+  // الفواكه تتنحّى عشان الكوب والمقابض تبان
+  displayFruits.forEach((f) => {
+    if (!f.visible) return;
+    tween(0.45, (k) => f.scale.setScalar(0.7 * (1 - k)), () => (f.visible = false));
+  });
+
+  hintEl.classList.remove('gone');
+  hintEl.textContent = 'اسحب الجرة على الكوب عشان تصب';
+  blendBtn.textContent = 'اعصر';
+  blendBtn.disabled = true;
+  resetBtn.disabled = false;
+}
+
+function updateCupLevel() {
+  const h = Math.max(0.001, pour.fill * (CUP_H - 0.05));
+  cupJuice.visible = true;
+  cupJuice.scale.set(1, h, 1);
+  cupJuice.position.y = 0.02 + h / 2;
+}
+
+function finishPour() {
+  pour.done = true;
+  pour.streaming = false;
+  stream.visible = false;
+  audio.pourStop();
+  audio.finish();
+  // الشاليمو ينزل في الكوب
+  strawGroup.visible = true;
+  strawGroup.position.set(0.04, 0.62, 0);
+  strawGroup.rotation.set(0.1, 0, -0.12);
+  tween(
+    0.5,
+    (k) => {
+      strawGroup.position.y = 0.62 - 0.5 * easeIn(k);
+    },
+    () => {
+      strawGroup.position.y = 0.12;
+      setTimeout(showResult, 420);
+    }
+  );
+}
+
+function selectCup(i) {
+  pour.cupStyle = i;
+  const st = CUP_STYLES[i];
+  cupBody.material.dispose();
+  cupBody.material = cupMaterial(st);
+  cupRim.material.color.setHex(st.rim);
+  cupPickers.forEach((g, k) => (g.userData.pick.ring.material.opacity = k === i ? 0.75 : 0));
+  audio.click();
+}
+
+function selectStraw(i) {
+  pour.strawColor = i;
+  strawMat.color.setHex(STRAW_COLORS[i].hex);
+  strawPickers.forEach((g, k) => (g.userData.pick.ring.material.opacity = k === i ? 0.75 : 0));
+  audio.click();
 }
 
 function showResult() {
@@ -2045,7 +2331,8 @@ function showResult() {
   const cupName =
     names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.slice(0, -1).join(' و') + ' و' + names[names.length - 1];
   cupNameEl.textContent = cupName;
-  cupSubEl.textContent = ar(state.fruits.length) + ' فاكهة • كوب طازة';
+  cupSubEl.textContent =
+    ar(state.fruits.length) + ' فاكهة • ' + CUP_STYLES[pour.cupStyle].name + ' • ' + STRAW_COLORS[pour.strawColor].name;
 
   cupListEl.innerHTML = '';
   const counts = {};
@@ -2079,6 +2366,24 @@ function hideSheet() {
 
 function resetAll() {
   audio.motorStop();
+  audio.pourStop();
+  pour.active = false;
+  pour.done = false;
+  pour.fill = 0;
+  pour.tiltGoal = 0;
+  pourDrag = null;
+  jarPivot.rotation.x = 0;
+  jarPivot.position.y = JAR_BOTTOM;
+  cupGroup.visible = false;
+  cupJuice.visible = false;
+  strawGroup.visible = false;
+  stream.visible = false;
+  cupPickers.forEach((g) => (g.visible = false));
+  strawPickers.forEach((g) => (g.visible = false));
+  displayFruits.forEach((f) => {
+    f.visible = true;
+    f.scale.setScalar(0.7);
+  });
   state.fruits = [];
   state.resultShown = false;
   state.blending = false;
@@ -2097,28 +2402,170 @@ function resetAll() {
 }
 
 /* ================= order ================= */
-function orderText() {
+function cupNameText() {
   const names = [...new Set(state.fruits.map((f) => f.def.name))];
+  return names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.slice(0, -1).join(' و') + ' و' + names[names.length - 1];
+}
+
+function fruitsDetail() {
   const counts = {};
   state.fruits.forEach((f) => (counts[f.def.name] = (counts[f.def.name] || 0) + 1));
-  const detail = Object.entries(counts)
+  return Object.entries(counts)
     .map(([n, c]) => (c > 1 ? n + ' ×' + ar(c) : n))
     .join('، ');
+}
+
+function orderText() {
   return (
     'أهلاً،\n' +
     'عايز أطلب: ' +
-    (names.length === 1 ? 'عصير ' + names[0] : 'عصير ' + names.join(' و')) +
+    cupNameText() +
     '\n' +
     'الفواكه: ' +
-    detail +
+    fruitsDetail() +
     '\n' +
-    'من لعبة الخلاط'
+    'الكوب: ' +
+    CUP_STYLES[pour.cupStyle].name +
+    '\n' +
+    'الشاليمو: ' +
+    STRAW_COLORS[pour.strawColor].name +
+    '\n' +
+    'من عصير حربي'
   );
+}
+
+function cupRenderCanvas() {
+  let tr;
+  try {
+    tr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  } catch (e) {
+    return null;
+  }
+  tr.setPixelRatio(1);
+  tr.setSize(460, 560, false);
+  tr.setClearColor(0x000000, 0);
+  tr.toneMapping = THREE.ACESFilmicToneMapping;
+  tr.toneMappingExposure = 1.15;
+  tr.outputColorSpace = THREE.SRGBColorSpace;
+
+  const sc = new THREE.Scene();
+  sc.environment = scene.environment;
+  const cam = new THREE.PerspectiveCamera(30, 460 / 560, 0.05, 12);
+  cam.position.set(0.62, 0.72, 1.3);
+  cam.lookAt(0, 0.22, 0);
+
+  const l1 = new THREE.DirectionalLight(0xffd2a0, 3.1);
+  l1.position.set(2, 3, 2.4);
+  sc.add(l1);
+  const l2 = new THREE.DirectionalLight(0x9fb6ff, 0.9);
+  l2.position.set(-2, 1, 1.5);
+  sc.add(l2);
+  sc.add(new THREE.HemisphereLight(0xffe0bd, 0x1a0f08, 1.15));
+
+  const st = CUP_STYLES[pour.cupStyle];
+  const cup = new THREE.Mesh(cupGeo, cupMaterial(st));
+  sc.add(cup);
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(CUP_R, 0.009, 8, 44),
+    new THREE.MeshStandardMaterial({ color: st.rim, roughness: 0.3, metalness: 0.4 })
+  );
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = CUP_H;
+  sc.add(rim);
+
+  const jm = cupJuiceMat.clone();
+  jm.color.copy(state.juiceColor);
+  const juice = new THREE.Mesh(new THREE.CylinderGeometry(CUP_R - 0.012, 0.088, CUP_H - 0.05, 32), jm);
+  juice.position.y = 0.02 + (CUP_H - 0.05) / 2;
+  sc.add(juice);
+
+  const sm = new THREE.MeshStandardMaterial({ color: STRAW_COLORS[pour.strawColor].hex, roughness: 0.35 });
+  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 14), sm);
+  s1.position.set(0.04, 0.34, 0);
+  s1.rotation.z = -0.12;
+  sc.add(s1);
+  const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 14), sm);
+  s2.position.set(0.1, 0.6, 0);
+  s2.rotation.z = -1.0;
+  sc.add(s2);
+
+  tr.render(sc, cam);
+  return tr;
+}
+
+function buildOrderCard() {
+  const tr = cupRenderCanvas();
+  if (!tr) return null;
+  const W = 640, H = 860;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createRadialGradient(W / 2, H * 0.3, 30, W / 2, H * 0.45, H * 0.85);
+  g.addColorStop(0, '#3a2415');
+  g.addColorStop(0.5, '#1b120c');
+  g.addColorStop(1, '#0b0806');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.drawImage(tr.domElement, (W - 460) / 2, 40, 460, 560);
+  tr.dispose();
+  try {
+    tr.forceContextLoss();
+  } catch (e) {}
+
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.fillStyle = '#ffd9a3';
+  ctx.font = '700 40px Cairo, "Segoe UI", sans-serif';
+  ctx.fillText(cupNameText(), W / 2, 668);
+
+  ctx.fillStyle = '#e4d8cb';
+  ctx.font = '600 24px Cairo, "Segoe UI", sans-serif';
+  ctx.fillText(fruitsDetail(), W / 2, 712);
+
+  ctx.fillStyle = '#c9b7a4';
+  ctx.font = '500 22px Cairo, "Segoe UI", sans-serif';
+  ctx.fillText(CUP_STYLES[pour.cupStyle].name + ' • ' + STRAW_COLORS[pour.strawColor].name, W / 2, 752);
+
+  ctx.fillStyle = '#f2b356';
+  ctx.font = '800 26px Cairo, "Segoe UI", sans-serif';
+  ctx.fillText('عصير حربي', W / 2, 806);
+
+  return c.toDataURL('image/png');
+}
+
+function dataURLToBlob(url) {
+  const parts = url.split(',');
+  const mime = parts[0].match(/:(.*?);/)[1];
+  const bin = atob(parts[1]);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
 }
 
 function openWhatsApp() {
   if (!WHATSAPP_NUMBER) return; // مفيش رقم = مفيش طلب
-  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(orderText()), '_blank', 'noopener');
+  const text = orderText();
+  let shared = false;
+  try {
+    if (navigator.canShare) {
+      const dataUrl = buildOrderCard();
+      if (dataUrl) {
+        const file = new File([dataURLToBlob(dataUrl)], 'asir-harby.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], text: text, title: 'طلب عصير حربي' }).catch(() => {});
+          shared = true;
+        }
+      }
+    }
+  } catch (e) {
+    shared = false;
+  }
+  if (!shared) {
+    window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
 }
 
 /* ================= events ================= */
@@ -2138,15 +2585,62 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let downPoint = null;
 
+let pourDrag = null;
+
 stage.addEventListener('pointerdown', (e) => {
   downPoint = { x: e.clientX, y: e.clientY };
+  if (!pour.active || pour.done) return;
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(jarTilt.children, true);
+  if (hit.length) {
+    pourDrag = { x: e.clientX, y: e.clientY };
+    canvas.style.cursor = 'grabbing';
+  }
+});
+
+stage.addEventListener('pointermove', (e) => {
+  if (!pourDrag) return;
+  const dy = e.clientY - pourDrag.y;
+  pour.tiltGoal = Math.min(1, Math.max(0, dy / 140)) * 0.74;
+});
+
+stage.addEventListener('pointercancel', () => {
+  pourDrag = null;
+  pour.tiltGoal = 0;
+  canvas.style.cursor = '';
 });
 
 stage.addEventListener('pointerup', (e) => {
+  if (pourDrag) {
+    pourDrag = null;
+    pour.tiltGoal = 0;
+    canvas.style.cursor = '';
+    return;
+  }
   if (!downPoint) return;
   const moved = Math.hypot(e.clientX - downPoint.x, e.clientY - downPoint.y);
   downPoint = null;
   if (moved > 12) return;
+
+  if (pour.active && !pour.done) {
+    const rect2 = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect2.left) / rect2.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect2.top) / rect2.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const picks = raycaster.intersectObjects(pickerPickables, true);
+    if (picks.length) {
+      let p = picks[0].object;
+      while (p && !p.userData.pick) p = p.parent;
+      if (p) {
+        if (p.userData.pick.type === 'cup') selectCup(p.userData.pick.index);
+        else selectStraw(p.userData.pick.index);
+        return;
+      }
+    }
+  }
 
   const rect = canvas.getBoundingClientRect();
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -2325,6 +2819,42 @@ function animate() {
     pressRing.material.opacity = ready ? 0.09 + 0.07 * (0.5 + 0.5 * Math.sin(t * 3.2)) : 0;
     pressLabelMat.emissiveIntensity = ready ? 0.1 + 0.09 * (0.5 + 0.5 * Math.sin(t * 3.2)) : 0.08;
   }
+  // ---- مرحلة الصب ----
+  if (pour.active) {
+    jarPivot.rotation.x += (pour.tiltGoal - jarPivot.rotation.x) * Math.min(1, dt * 9);
+    jarPivot.position.y = JAR_BOTTOM + Math.min(0.05, jarPivot.rotation.x * 0.07);
+    const tilted = jarPivot.rotation.x > 0.4;
+    if (tilted && state.level > 0.03 && pour.fill < 1 && !pour.done) {
+      if (!pour.streaming) {
+        pour.streaming = true;
+        stream.visible = true;
+        audio.pourStart();
+      }
+      const drop = Math.min(dt * 0.34, state.level - 0.03);
+      setLevel(state.level - drop);
+      pour.fill = Math.min(1, pour.fill + drop * (pour.rate || 1.8));
+      updateCupLevel();
+    } else if (pour.streaming) {
+      pour.streaming = false;
+      stream.visible = false;
+      audio.pourStop();
+    }
+    if (!pour.done && (pour.fill >= 1 || (state.level <= 0.031 && pour.fill > 0.35))) {
+      pour.fill = 1;
+      updateCupLevel();
+      finishPour();
+    }
+    if (stream.visible) {
+      const a = spoutAnchor.getWorldPosition(new THREE.Vector3());
+      const b = new THREE.Vector3(0, CUP_H - 0.02, cupGroup.position.z);
+      const dir = b.clone().sub(a);
+      const len = Math.max(0.05, dir.length());
+      stream.position.copy(a).add(dir.clone().multiplyScalar(0.5));
+      stream.scale.set(1, len, 1);
+      stream.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    }
+  }
+
   if (surface.visible) {
     const sr = (state.surfaceR || 0.35) * (1 + Math.sin(t * 2.2) * 0.005);
     surface.scale.setScalar(sr);
