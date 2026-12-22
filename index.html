@@ -2557,8 +2557,13 @@ function openWhatsApp() {
       if (dataUrl) {
         const file = new File([dataURLToBlob(dataUrl)], 'asir-harby.png', { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], text: text, title: 'طلب عصير حربي' }).catch(() => {});
           shared = true;
+          navigator.share({ files: [file], text: text, title: 'طلب عصير حربي' }).catch((err) => {
+            // لو المشاركة اتلغت من المستخدم مفيش داعي لحاجة، أي فشل تاني يروح للينك النصي
+            if (!err || err.name !== 'AbortError') {
+              window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+            }
+          });
         }
       }
     }
