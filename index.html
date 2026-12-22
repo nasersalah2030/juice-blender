@@ -444,7 +444,7 @@ body{
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v47</span>
+    <span class="ver" id="ver">v48</span>
   </footer>
 </div>
 
@@ -1099,7 +1099,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v47';
+const BUILD_VERSION = 'v48';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1876,13 +1876,13 @@ const surfaceTex = surfaceTexture();
 
 const surfaceMat = new THREE.MeshPhysicalMaterial({
   color: 0xffa429,
-  roughness: 0.24,
+  roughness: 0.58,
   metalness: 0,
-  clearcoat: 0.3,
-  clearcoatRoughness: 0.22,
+  clearcoat: 0,
+  clearcoatRoughness: 0.5,
   transparent: true,
-  opacity: 0.8,
-  envMapIntensity: 0.85,
+  opacity: 0.84,
+  envMapIntensity: 0.18,
 });
 const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 56), surfaceMat);
 surface.rotation.x = -Math.PI / 2;
@@ -2295,7 +2295,7 @@ const state = {
   surfaceR: 0.35,
 };
 
-const targetLevel = () => Math.min(0.14 + state.fruits.length * 0.085, 0.86);
+const targetLevel = () => Math.min(0.22 + state.fruits.length * 0.235, 0.95);
 
 function updateJuiceColor(instant) {
   if (!state.fruits.length) {
@@ -2308,7 +2308,7 @@ function updateJuiceColor(instant) {
   }
   const t = state.juiceColor;
   liquidMat.emissive.copy(t).multiplyScalar(0.05);
-  surfaceMat.emissive.copy(t).multiplyScalar(0.04);
+  surfaceMat.emissive.copy(t).multiplyScalar(0.015);
   juiceLight.color.copy(t);
   juiceLight.intensity = state.fruits.length ? 0.5 : 0;
   meniscusMat.color.copy(t).lerp(new THREE.Color(0xffffff), 0.12);
@@ -2588,7 +2588,7 @@ function enterPour() {
   pour.tiltGoal = 0;
   jarPivot.rotation.x = 0;
   // منخليش الجرة تفضى خالص: يفضل فيها عصير باين وهي مايلة
-  pour.levelFloor = Math.max(0.16, state.level * 0.42);
+  pour.levelFloor = Math.max(0.2, state.level * 0.45);
   pour.rate = 1.06 / Math.max(0.12, state.level - pour.levelFloor);
 
   camDistGoal = camBaseDist * 1.16;
@@ -3223,7 +3223,7 @@ function animate() {
     liquidMat.envMapIntensity = 1.15 + 0.35 * tiltK;
     // سطح السائل بيفضل مع الجرة (جواها) عشان ما يطلعش برّه الجلاس أبدًا
     surface.visible = state.level > 0.03;
-    meniscus.visible = state.level > 0.03;
+    meniscus.visible = false;
     eye.visible = false;
     pourSurface.visible = false;
     jarPivot.position.y = JAR_BOTTOM + Math.min(0.05, jarPivot.rotation.x * 0.07);
