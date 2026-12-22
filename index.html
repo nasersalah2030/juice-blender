@@ -444,7 +444,7 @@ body{
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v46</span>
+    <span class="ver" id="ver">v47</span>
   </footer>
 </div>
 
@@ -1099,7 +1099,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v46';
+const BUILD_VERSION = 'v47';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1876,14 +1876,13 @@ const surfaceTex = surfaceTexture();
 
 const surfaceMat = new THREE.MeshPhysicalMaterial({
   color: 0xffa429,
-  map: surfaceTex,
-  roughness: 0.05,
+  roughness: 0.24,
   metalness: 0,
-  clearcoat: 1,
-  clearcoatRoughness: 0.03,
+  clearcoat: 0.3,
+  clearcoatRoughness: 0.22,
   transparent: true,
-  opacity: 0.92,
-  envMapIntensity: 1.25,
+  opacity: 0.8,
+  envMapIntensity: 0.85,
 });
 const surface = new THREE.Mesh(new THREE.CircleGeometry(1, 56), surfaceMat);
 surface.rotation.x = -Math.PI / 2;
@@ -1900,11 +1899,11 @@ const meniscusMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 1,
   clearcoatRoughness: 0.02,
   transparent: true,
-  opacity: 0.42,
-  envMapIntensity: 1.4,
+  opacity: 0.12,
+  envMapIntensity: 0.9,
   depthWrite: false,
 });
-const meniscus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.013, 8, 56), meniscusMat);
+const meniscus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.009, 8, 56), meniscusMat);
 meniscus.rotation.x = -Math.PI / 2;
 meniscus.renderOrder = 4;
 meniscus.visible = false;
@@ -2312,7 +2311,7 @@ function updateJuiceColor(instant) {
   surfaceMat.emissive.copy(t).multiplyScalar(0.04);
   juiceLight.color.copy(t);
   juiceLight.intensity = state.fruits.length ? 0.5 : 0;
-  meniscusMat.color.copy(t).lerp(new THREE.Color(0xffffff), 0.45);
+  meniscusMat.color.copy(t).lerp(new THREE.Color(0xffffff), 0.12);
   if (instant) {
     liquidMat.color.copy(t);
     surfaceMat.color.copy(t);
@@ -2998,7 +2997,7 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => {
   if (!pourDrag) return;
   const dy = e.clientY - pourDrag.y;
-  pour.tiltGoal = Math.min(1, Math.max(0, dy / 140)) * 0.52;
+  pour.tiltGoal = Math.min(1, Math.max(0, dy / 140)) * 0.24;
 });
 
 stage.addEventListener('pointercancel', () => {
@@ -3218,7 +3217,7 @@ function animate() {
   if (pour.active) {
     jarPivot.rotation.x += (pour.tiltGoal - jarPivot.rotation.x) * Math.min(1, dt * 9);
     const tiltedNow = jarPivot.rotation.x > 0.06;
-    const tiltK = Math.min(1, jarPivot.rotation.x / 0.5);
+    const tiltK = Math.min(1, jarPivot.rotation.x / 0.24);
     liquidMat.opacity = 0.88 - 0.4 * tiltK;
     liquidMat.roughness = 0.09 + 0.05 * tiltK;
     liquidMat.envMapIntensity = 1.15 + 0.35 * tiltK;
@@ -3228,14 +3227,14 @@ function animate() {
     eye.visible = false;
     pourSurface.visible = false;
     jarPivot.position.y = JAR_BOTTOM + Math.min(0.05, jarPivot.rotation.x * 0.07);
-    const tilted = jarPivot.rotation.x > 0.4;
+    const tilted = jarPivot.rotation.x > 0.13;
     if (tilted && state.level > 0.03 && pour.fill < 1 && !pour.done) {
       if (!pour.streaming) {
         pour.streaming = true;
         stream.visible = true;
         audio.pourStart();
       }
-      const drop = Math.min(dt * 0.32, Math.max(0, state.level - pour.levelFloor));
+      const drop = Math.min(dt * 0.24, Math.max(0, state.level - pour.levelFloor));
       setLevel(state.level - drop);
       pour.fill = Math.min(1, pour.fill + drop * (pour.rate || 1.8));
       updateCupLevel();
