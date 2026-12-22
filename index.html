@@ -444,7 +444,7 @@ body{
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v45</span>
+    <span class="ver" id="ver">v46</span>
   </footer>
 </div>
 
@@ -1099,7 +1099,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v45';
+const BUILD_VERSION = 'v46';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -2592,7 +2592,7 @@ function enterPour() {
   pour.levelFloor = Math.max(0.16, state.level * 0.42);
   pour.rate = 1.06 / Math.max(0.12, state.level - pour.levelFloor);
 
-  camDistGoal = camBaseDist * 1.07;
+  camDistGoal = camBaseDist * 1.16;
   cupGroup.visible = true;
   cupJuice.visible = false;
   strawGroup.visible = false;
