@@ -561,6 +561,29 @@ body{
   #app{height:100vh;height:100dvh}
 }
 
+/* ---------- لو واتساب ما فتحش ---------- */
+.order-preview{
+  margin:0 0 12px;
+  padding:10px 12px;
+  max-height:170px;
+  overflow:auto;
+  white-space:pre-wrap;
+  font-family:inherit;
+  font-size:12.5px;
+  line-height:1.85;
+  color:#e6d7c6;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.steps-card .btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-decoration:none;
+  margin-bottom:8px;
+}
+
 </style>
 </head>
 <body>
@@ -602,7 +625,7 @@ body{
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="pourBtn" class="btn primary" hidden>صب العصير</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v52</span>
+    <span class="ver" id="ver">v53</span>
   </footer>
 </div>
 
@@ -621,6 +644,17 @@ body{
     <p class="order-sum" id="orderSum"></p>
     <button id="order" class="btn whatsapp" disabled>اطلب على واتساب</button>
     <button id="again" class="btn ghost wide">اخلط كوب تاني</button>
+  </div>
+</div>
+
+<div class="steps" id="orderFallback" hidden>
+  <div class="steps-card" role="dialog" aria-labelledby="ofTitle">
+    <h3 id="ofTitle">افتح واتساب بنفسك</h3>
+    <p>لو واتساب مفتحش لوحده، دوس «افتح واتساب»، أو انسخ الطلب والصقه في المحادثة.</p>
+    <pre class="order-preview" id="orderPreview"></pre>
+    <a id="orderOpen" class="btn whatsapp wide" href="#" target="_blank" rel="noopener">افتح واتساب</a>
+    <button id="orderCopy" class="btn ghost wide" type="button">انسخ الطلب</button>
+    <button id="orderFallbackClose" class="btn ghost wide" type="button">تمام</button>
   </div>
 </div>
 
@@ -1267,7 +1301,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v52';
+const BUILD_VERSION = 'v53';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1522,6 +1556,11 @@ const installX = document.getElementById('installX');
 const stepsEl = document.getElementById('steps');
 const stepsBody = document.getElementById('stepsBody');
 const stepsClose = document.getElementById('stepsClose');
+const orderFallback = document.getElementById('orderFallback');
+const orderPreview = document.getElementById('orderPreview');
+const orderOpen = document.getElementById('orderOpen');
+const orderCopy = document.getElementById('orderCopy');
+const orderFallbackClose = document.getElementById('orderFallbackClose');
 const iosInstallEl = document.getElementById('iosInstall');
 const stage = document.getElementById('stage');
 const trayEl = document.getElementById('fruits');
@@ -3062,13 +3101,38 @@ function buildOrderOpts() {
 }
 
 function orderUrl() {
-  return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(orderText());
+  return 'https://api.whatsapp.com/send?phone=' + WHATSAPP_NUMBER + '&text=' + encodeURIComponent(orderText());
+}
+
+function showOrderFallback(url) {
+  const text = orderText();
+  orderPreview.textContent = text;
+  orderOpen.href = url;
+  orderFallback.hidden = false;
 }
 
 function openWhatsApp() {
   if (!WHATSAPP_NUMBER) return; // مفيش رقم = مفيش طلب
-  // من غير شير شيت ومن غير صورة: واتساب دايركت بالرسالة الجاهزة
-  location.href = orderUrl();
+  const url = orderUrl();
+  console.log('[order] direct ->', url.slice(0, 72));
+  let left = false;
+  const mark = () => (left = true);
+  window.addEventListener('pagehide', mark, { once: true });
+  window.addEventListener('blur', mark, { once: true });
+  try {
+    window.location.assign(url);
+  } catch (e) {
+    console.log('[order] assign threw', e && e.name);
+  }
+  // لو إحنا لسه هنا بعد ١.٢ ثانية، التحويل ما اشتغلش: بنوريه الطلب بإيده
+  setTimeout(() => {
+    if (left || document.hidden) {
+      console.log('[order] left the page, ok');
+      return;
+    }
+    console.log('[order] still here -> fallback panel');
+    showOrderFallback(url);
+  }, 1200);
 }
 
 /* ================= events ================= */
@@ -3082,6 +3146,25 @@ pourBtn.addEventListener('click', () => {
 resetBtn.addEventListener('click', resetAll);
 orderBtn.disabled = !WHATSAPP_NUMBER;
 orderBtn.addEventListener('click', openWhatsApp);
+orderFallbackClose.addEventListener('click', () => (orderFallback.hidden = true));
+orderFallback.addEventListener('click', (e) => {
+  if (e.target === orderFallback) orderFallback.hidden = true;
+});
+orderCopy.addEventListener('click', async () => {
+  const text = orderText();
+  try {
+    await navigator.clipboard.writeText(text);
+    orderCopy.textContent = 'اتنسخ';
+  } catch (e) {
+    const r = document.createRange();
+    r.selectNodeContents(orderPreview);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    orderCopy.textContent = 'اتحدد — دوس نسخ';
+  }
+  setTimeout(() => (orderCopy.textContent = 'انسخ الطلب'), 2200);
+});
 buildOrderOpts();
 againBtn.addEventListener('click', () => {
   hideSheet();
