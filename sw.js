@@ -1,8 +1,9 @@
 /* عصير حربي — service worker
    نسخة الكاش متغيّرة مع رقم البناء، والتنقّل بيجيب الشبكة الأول
    عشان أي نشر جديد يبان على طول (GitHub Pages بيعمل كاش ١٠ دقايق). */
-const VERSION = 'v54';
-const CACHE = 'asir-harby-' + VERSION;
+const VERSION = 'v55';
+const PREFIX = 'asir-harby-';
+const CACHE = PREFIX + VERSION;
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js?v=43';
 const SHELL = [
   './',
@@ -18,7 +19,17 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => null))))
+      .then((c) =>
+        Promise.all(
+          SHELL.map((u) =>
+            c.add(u).catch((err) => {
+              // بنقول أي ملف فشل بالاسم بدل ما يعدّي في صمت
+              console.warn('[sw] precache failed:', u, err && err.message);
+              return null;
+            })
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -27,7 +38,14 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // الكاش مشترك على مستوى الدومين كله، فبنلمس كاشات تطبيقنا بس
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith(PREFIX) && k !== CACHE)
+            .map((k) => caches.delete(k))
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
