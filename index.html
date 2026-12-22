@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="عصير حربي" />
 <meta name="description" content="عصير حربي — لعبة خلاط عصير ثري دي: اختار الفواكه، اعصرها، واطلب كوبك على واتساب." />
 <title>عصير حربي — خلّاط العصير</title>
+<link rel="icon" href="icon-192.png" sizes="192x192" />
+<link rel="icon" href="icon-512.png" sizes="512x512" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -463,6 +465,39 @@ body{
   color:#b8a696;
 }
 
+/* ---------- تثبيت التطبيق ---------- */
+.install{
+  position:absolute;
+  top:14px;
+  left:14px;
+  height:32px;
+  padding:0 12px;
+  border-radius:999px;
+  border:1px solid rgba(255,196,107,.4);
+  background:rgba(255,196,107,.12);
+  color:#ffd9a3;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+  z-index:6;
+}
+.install:active{background:rgba(255,196,107,.26)}
+.ios-install{
+  margin:8px 0 0;
+  font-size:11.5px;
+  line-height:1.6;
+  color:#c9b7a5;
+  text-align:center;
+}
+
+/* ---------- الشاشة الكاملة ومنطقة الأمان ---------- */
+.top{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.actions{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.install{top:calc(14px + env(safe-area-inset-top,0px))}
+@media (display-mode: standalone){
+  #app{height:100vh;height:100dvh}
+}
+
 </style>
 </head>
 <body>
@@ -476,8 +511,10 @@ body{
       </svg>
     </button>
     <div class="brand"><span class="dot"></span><span>عصير حربي</span></div>
+    <button id="install" class="install" type="button" hidden>ثبّت التطبيق</button>
     <h1>خلّاط العصير</h1>
     <p class="sub">اختار الفواكه، نزّلها في الخلاط، ولما تخلص ابعت طلبك على واتساب.</p>
+    <p class="ios-install" id="iosInstall" hidden>عشان تثبّتها: من سفاري اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</p>
   </header>
 
   <main class="stage" id="stage">
@@ -497,7 +534,7 @@ body{
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="pourBtn" class="btn primary" hidden>صب العصير</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v50</span>
+    <span class="ver" id="ver">v51</span>
   </footer>
 </div>
 
@@ -1154,7 +1191,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v50';
+const BUILD_VERSION = 'v51';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1403,6 +1440,8 @@ const BLADE_Y = JAR_BOTTOM + 0.11;
 /* ================= dom ================= */
 const canvas = document.getElementById('scene');
 const pourBtn = document.getElementById('pourBtn');
+const installBtn = document.getElementById('install');
+const iosInstallEl = document.getElementById('iosInstall');
 const stage = document.getElementById('stage');
 const trayEl = document.getElementById('fruits');
 const hintEl = document.getElementById('hint');
@@ -3287,6 +3326,50 @@ function animate() {
   camera.lookAt(camTarget);
 
   renderer.render(scene, camera);
+}
+
+/* ================= PWA ================= */
+const isStandalone =
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+  window.navigator.standalone === true;
+
+let installPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (!isStandalone) installBtn.hidden = false;
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installBtn.hidden = true;
+  try {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+  } catch (e) {
+    /* المستخدم قفل القائمة */
+  }
+  installPrompt = null;
+});
+
+window.addEventListener('appinstalled', () => {
+  installBtn.hidden = true;
+  iosInstallEl.hidden = true;
+});
+
+// آيفون/آيباد: مفيش beforeinstallprompt، فبنقولّه يعملها من زر المشاركة
+const isIOS =
+  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isIOS && !isStandalone) iosInstallEl.hidden = false;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((e) => {
+      console.log('[sw] register failed', e && e.message);
+    });
+  });
 }
 
 /* ================= boot ================= */
