@@ -2238,7 +2238,9 @@ function finishBlend() {
   eye.visible = false;
   eyeMat.opacity = 0;
   camDistGoal = camBaseDist;
-  enterPour();
+  // مرحلة الصب لسه مش جاهزة للعرض — بنرجع للكارت مباشرة
+  pour.active = false;
+  showResult();
 }
 
 /* ================= مرحلة الصب ================= */
