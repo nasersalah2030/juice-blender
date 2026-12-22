@@ -413,6 +413,56 @@ body{
   z-index:5;
 }
 
+/* ---------- العدد والأحجام ---------- */
+.order-opts{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin:4px 0 8px;
+}
+.opt-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:6px 10px;
+  border-radius:14px;
+  background:rgba(255,255,255,.045);
+  border:1px solid var(--line);
+}
+.opt-name{
+  flex:1;
+  font-size:14.5px;
+  color:#e9dccd;
+}
+.step-btn{
+  width:40px;
+  height:40px;
+  flex:0 0 auto;
+  border:0;
+  border-radius:12px;
+  background:rgba(255,196,107,.16);
+  color:#ffd9a3;
+  font-family:inherit;
+  font-size:21px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+}
+.step-btn:active{background:rgba(255,196,107,.32)}
+.step-val{
+  min-width:26px;
+  text-align:center;
+  font-size:17px;
+  font-weight:700;
+  color:#fff;
+}
+.order-sum{
+  margin:0 0 10px;
+  text-align:center;
+  font-size:12.5px;
+  color:#b8a696;
+}
+
 </style>
 </head>
 <body>
@@ -447,7 +497,7 @@ body{
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="pourBtn" class="btn primary" hidden>صب العصير</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v49</span>
+    <span class="ver" id="ver">v50</span>
   </footer>
 </div>
 
@@ -462,6 +512,8 @@ body{
       </div>
     </div>
     <ul class="cup-list" id="cupList"></ul>
+    <div class="order-opts" id="orderOpts" aria-label="العدد والأحجام"></div>
+    <p class="order-sum" id="orderSum"></p>
     <button id="order" class="btn whatsapp" disabled>اطلب على واتساب</button>
     <button id="again" class="btn ghost wide">اخلط كوب تاني</button>
   </div>
@@ -1102,7 +1154,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v49';
+const BUILD_VERSION = 'v50';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1364,6 +1416,8 @@ const cupSubEl = document.getElementById('cupSub');
 const cupListEl = document.getElementById('cupList');
 const swatchEl = document.getElementById('swatch');
 const orderBtn = document.getElementById('order');
+const orderOptsEl = document.getElementById('orderOpts');
+const orderSumEl = document.getElementById('orderSum');
 const againBtn = document.getElementById('again');
 
 /* ================= renderer ================= */
@@ -2530,6 +2584,7 @@ function syncUI() {
 
   if (state.fruits.length > 0) hintEl.classList.add('gone');
   else hintEl.classList.remove('gone');
+  if (typeof updateOrderSum === 'function') updateOrderSum();
 }
 
 /* ================= blend ================= */
@@ -2724,9 +2779,9 @@ function showResult() {
     state.juiceColor.getHexString() +
     ')';
 
+  updateOrderSum();
   sheet.hidden = false;
   requestAnimationFrame(() => sheet.classList.add('show'));
-  setTimeout(prepareOrderCard, 80);
   hintEl.classList.add('gone');
 }
 
@@ -2803,11 +2858,8 @@ function fruitsDetail() {
 function orderText() {
   return (
     'أهلاً،\n' +
-    'عايز أطلب: ' +
-    cupNameText() +
-    '\n' +
-    'الفواكه: ' +
-    fruitsDetail() +
+    'عايز أطلب: ' + orderQtyText() + '\n' +
+    'الفواكه: ' + fruitsDetail() +
     '\n' +
     'الكوب: ' +
     CUP_STYLES[pour.cupStyle].name +
@@ -2819,159 +2871,84 @@ function orderText() {
   );
 }
 
-function cupRenderCanvas() {
-  let tr;
-  try {
-    tr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  } catch (e) {
-    return null;
-  }
-  tr.setPixelRatio(1);
-  tr.setSize(460, 560, false);
-  tr.setClearColor(0x000000, 0);
-  tr.toneMapping = THREE.ACESFilmicToneMapping;
-  tr.toneMappingExposure = 1.15;
-  tr.outputColorSpace = THREE.SRGBColorSpace;
+/* ---- العدد والأحجام ---- */
+const SIZES = [
+  { key: 'small', label: 'صغير', unit: 'كوب صغير' },
+  { key: 'medium', label: 'وسط', unit: 'كوب وسط' },
+  { key: 'large', label: 'كبير', unit: 'كوب كبير' },
+];
+const order = { small: 0, medium: 1, large: 0 };
 
-  const sc = new THREE.Scene();
-  sc.environment = scene.environment;
-  const cam = new THREE.PerspectiveCamera(30, 460 / 560, 0.05, 12);
-  cam.position.set(0.62, 0.72, 1.3);
-  cam.lookAt(0, 0.22, 0);
-
-  const l1 = new THREE.DirectionalLight(0xffd2a0, 3.1);
-  l1.position.set(2, 3, 2.4);
-  sc.add(l1);
-  const l2 = new THREE.DirectionalLight(0x9fb6ff, 0.9);
-  l2.position.set(-2, 1, 1.5);
-  sc.add(l2);
-  sc.add(new THREE.HemisphereLight(0xffe0bd, 0x1a0f08, 1.15));
-
-  const st = CUP_STYLES[pour.cupStyle];
-  const cup = new THREE.Mesh(cupGeo, cupMaterial(st));
-  sc.add(cup);
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(CUP_R, 0.009, 8, 44),
-    new THREE.MeshStandardMaterial({ color: st.rim, roughness: 0.3, metalness: 0.4 })
-  );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = CUP_H;
-  sc.add(rim);
-
-  const jm = cupJuiceMat.clone();
-  jm.color.copy(state.juiceColor);
-  const juice = new THREE.Mesh(new THREE.CylinderGeometry(CUP_R - 0.012, 0.088, CUP_H - 0.05, 32), jm);
-  juice.position.y = 0.02 + (CUP_H - 0.05) / 2;
-  sc.add(juice);
-
-  const sm = new THREE.MeshStandardMaterial({ color: STRAW_COLORS[pour.strawColor].hex, roughness: 0.35 });
-  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 14), sm);
-  s1.position.set(0.04, 0.34, 0);
-  s1.rotation.z = -0.12;
-  sc.add(s1);
-  const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 14), sm);
-  s2.position.set(0.1, 0.6, 0);
-  s2.rotation.z = -1.0;
-  sc.add(s2);
-
-  tr.render(sc, cam);
-  return tr;
+function orderTotal() {
+  return SIZES.reduce((n, s) => n + (order[s.key] || 0), 0);
 }
 
-function buildOrderCard() {
-  const tr = cupRenderCanvas();
-  if (!tr) return null;
-  const W = 640, H = 860;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d');
-
-  const g = ctx.createRadialGradient(W / 2, H * 0.3, 30, W / 2, H * 0.45, H * 0.85);
-  g.addColorStop(0, '#3a2415');
-  g.addColorStop(0.5, '#1b120c');
-  g.addColorStop(1, '#0b0806');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.drawImage(tr.domElement, (W - 460) / 2, 40, 460, 560);
-  tr.dispose();
-  try {
-    tr.forceContextLoss();
-  } catch (e) {}
-
-  ctx.textAlign = 'center';
-  ctx.direction = 'rtl';
-  ctx.fillStyle = '#ffd9a3';
-  ctx.font = '700 40px Cairo, "Segoe UI", sans-serif';
-  ctx.fillText(cupNameText(), W / 2, 668);
-
-  ctx.fillStyle = '#e4d8cb';
-  ctx.font = '600 24px Cairo, "Segoe UI", sans-serif';
-  ctx.fillText(fruitsDetail(), W / 2, 712);
-
-  ctx.fillStyle = '#c9b7a4';
-  ctx.font = '500 22px Cairo, "Segoe UI", sans-serif';
-  ctx.fillText(CUP_STYLES[pour.cupStyle].name + ' • ' + STRAW_COLORS[pour.strawColor].name, W / 2, 752);
-
-  ctx.fillStyle = '#f2b356';
-  ctx.font = '800 26px Cairo, "Segoe UI", sans-serif';
-  ctx.fillText('عصير حربي', W / 2, 806);
-
-  return c.toDataURL('image/png');
+function orderQtyText() {
+  const parts = SIZES.filter((s) => order[s.key] > 0).map((s) => ar(order[s.key]) + ' ' + s.unit);
+  return parts.length ? parts.join(' + ') : 'كوب وسط';
 }
 
-function dataURLToBlob(url) {
-  const parts = url.split(',');
-  const mime = parts[0].match(/:(.*?);/)[1];
-  const bin = atob(parts[1]);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
+function updateOrderSum() {
+  const total = orderTotal();
+  orderSumEl.textContent = total ? 'العدد: ' + ar(total) + ' كوب' : 'اختار عدد الأكواب الأول';
+  orderBtn.disabled = total === 0 || !WHATSAPP_NUMBER;
+  orderBtn.dataset.url = total === 0 ? '' : orderUrl();
 }
 
-let orderShareFile = null;
+function buildOrderOpts() {
+  orderOptsEl.innerHTML = '';
+  SIZES.forEach((s) => {
+    const row = document.createElement('div');
+    row.className = 'opt-row';
 
-// بنجهّز صورة الطلب قبل الضغط، عشان الضغط نفسه يفضل لمسة واحدة سريعة
-function prepareOrderCard() {
-  orderShareFile = null;
-  try {
-    const dataUrl = buildOrderCard();
-    if (!dataUrl) return;
-    orderShareFile = new File([dataURLToBlob(dataUrl)], 'asir-harby.png', { type: 'image/png' });
-    console.log('[order] card ready', BUILD_VERSION);
-  } catch (e) {
-    console.log('[order] card failed', e && e.message);
-  }
+    const name = document.createElement('span');
+    name.className = 'opt-name';
+    name.textContent = s.label;
+
+    const minus = document.createElement('button');
+    minus.type = 'button';
+    minus.className = 'step-btn';
+    minus.textContent = '\u2212';
+    minus.setAttribute('aria-label', 'أقل ' + s.label);
+
+    const val = document.createElement('span');
+    val.className = 'step-val';
+    val.textContent = ar(order[s.key]);
+
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'step-btn';
+    plus.textContent = '+';
+    plus.setAttribute('aria-label', 'أكتر ' + s.label);
+
+    minus.addEventListener('click', () => {
+      order[s.key] = Math.max(0, (order[s.key] || 0) - 1);
+      val.textContent = ar(order[s.key]);
+      updateOrderSum();
+    });
+    plus.addEventListener('click', () => {
+      order[s.key] = Math.min(9, (order[s.key] || 0) + 1);
+      val.textContent = ar(order[s.key]);
+      updateOrderSum();
+    });
+
+    row.appendChild(name);
+    row.appendChild(minus);
+    row.appendChild(val);
+    row.appendChild(plus);
+    orderOptsEl.appendChild(row);
+  });
+  updateOrderSum();
+}
+
+function orderUrl() {
+  return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(orderText());
 }
 
 function openWhatsApp() {
   if (!WHATSAPP_NUMBER) return; // مفيش رقم = مفيش طلب
-  const text = orderText();
-  const waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text);
-  const file = orderShareFile;
-  const canFiles = file && navigator.canShare && navigator.canShare({ files: [file] });
-  if (canFiles) {
-    try {
-      const p = navigator.share({ files: [file], text: text, title: 'طلب عصير حربي' });
-      if (p && p.then) {
-        p.then(() => console.log('[order] shared'))
-          .catch((err) => {
-            if (err && err.name === 'AbortError') {
-              console.log('[order] cancelled by user');
-              return;
-            }
-            console.log('[order] share failed -> wa.me', err && err.name);
-            location.href = waUrl;
-          });
-      }
-      return;
-    } catch (e) {
-      console.log('[order] share threw -> wa.me', e && e.name);
-    }
-  }
-  console.log('[order] text link');
-  location.href = waUrl;
+  // من غير شير شيت ومن غير صورة: واتساب دايركت بالرسالة الجاهزة
+  location.href = orderUrl();
 }
 
 /* ================= events ================= */
@@ -2985,6 +2962,7 @@ pourBtn.addEventListener('click', () => {
 resetBtn.addEventListener('click', resetAll);
 orderBtn.disabled = !WHATSAPP_NUMBER;
 orderBtn.addEventListener('click', openWhatsApp);
+buildOrderOpts();
 againBtn.addEventListener('click', () => {
   hideSheet();
   setTimeout(resetAll, 250);
