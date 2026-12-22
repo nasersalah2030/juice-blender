@@ -444,7 +444,7 @@ body{
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v42</span>
+    <span class="ver" id="ver">v43</span>
   </footer>
 </div>
 
@@ -469,7 +469,7 @@ body{
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js?v=42"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js?v=43"
   }
 }
 </script>
@@ -1099,7 +1099,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v42';
+const BUILD_VERSION = 'v43';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -2072,22 +2072,59 @@ const streamMat = new THREE.MeshPhysicalMaterial({
   opacity: 0.9,
   envMapIntensity: 1.2,
 });
-const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.013, 1, 12, 1, true), streamMat);
+const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.008, 1, 10, 1, true), streamMat);
 stream.visible = false;
 scene.add(stream);
 
+const pourDrops = [];
+for (let i = 0; i < 5; i++) {
+  const d = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), streamMat);
+  d.visible = false;
+  d.userData.t = i / 5;
+  scene.add(d);
+  pourDrops.push(d);
+}
+
+const cupSplash = new THREE.Mesh(
+  new THREE.RingGeometry(0.03, 0.055, 28),
+  new THREE.MeshBasicMaterial({ color: 0xffd9a3, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+);
+cupSplash.rotation.x = -Math.PI / 2;
+cupSplash.position.set(0, CUP_H + 0.005, 1.06);
+cupSplash.visible = false;
+scene.add(cupSplash);
+
 /* ---- مقابض الاختيار: أكواب وشاليمو مجسّمة على اللوح ---- */
+function pickerMaterial(style) {
+  return new THREE.MeshPhysicalMaterial({
+    color: style.id === 'clear' ? 0xbfe3f5 : style.body,
+    roughness: 0.28,
+    metalness: style.metal ? 0.7 : 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 1.4,
+    emissive: new THREE.Color(style.id === 'clear' ? 0x2a4a5c : style.body).multiplyScalar(0.22),
+  });
+}
+
 const pickerPickables = [];
 const cupPickers = [];
 const strawPickers = [];
 
 CUP_STYLES.forEach((style, i) => {
   const g = new THREE.Group();
-  const mini = new THREE.Mesh(cupGeo, cupMaterial(style));
-  mini.scale.setScalar(0.5);
+  const mini = new THREE.Mesh(cupGeo, pickerMaterial(style));
+  mini.scale.setScalar(0.95);
   g.add(mini);
+  const glow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.16, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.002;
+  g.add(glow);
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.115, 0.006, 8, 40),
+    new THREE.TorusGeometry(0.14, 0.008, 8, 40),
     new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0 })
   );
   ring.rotation.x = Math.PI / 2;
@@ -2106,9 +2143,16 @@ CUP_STYLES.forEach((style, i) => {
 STRAW_COLORS.forEach((col, i) => {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: col.hex, roughness: 0.35, metalness: 0.05 });
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.46, 12), mat);
-  stick.position.y = 0.23;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.62, 14), mat);
+  stick.position.y = 0.31;
   g.add(stick);
+  const glow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.15, 28),
+    new THREE.MeshBasicMaterial({ color: col.hex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.002;
+  g.add(glow);
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(0.1, 0.006, 8, 36),
     new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0 })
@@ -2498,11 +2542,17 @@ function enterPour() {
 
   cupPickers.forEach((g, i) => {
     g.visible = true;
-    g.userData.pick.ring.material.opacity = i === pour.cupStyle ? 0.75 : 0;
+    const on = i === pour.cupStyle;
+    g.userData.pick.ring.material.opacity = on ? 1 : 0;
+    g.position.y = on ? 0.06 : 0.02;
+    g.scale.setScalar(on ? 1.12 : 1);
   });
   strawPickers.forEach((g, i) => {
     g.visible = true;
-    g.userData.pick.ring.material.opacity = i === pour.strawColor ? 0.75 : 0;
+    const on = i === pour.strawColor;
+    g.userData.pick.ring.material.opacity = on ? 1 : 0;
+    g.position.y = on ? 0.06 : 0.02;
+    g.scale.setScalar(on ? 1.12 : 1);
   });
 
   // الفواكه تتنحّى عشان الكوب والمقابض تبان
@@ -2553,14 +2603,24 @@ function selectCup(i) {
   cupBody.material.dispose();
   cupBody.material = cupMaterial(st);
   cupRim.material.color.setHex(st.rim);
-  cupPickers.forEach((g, k) => (g.userData.pick.ring.material.opacity = k === i ? 0.75 : 0));
+  cupPickers.forEach((g, k) => {
+    const on = k === i;
+    g.userData.pick.ring.material.opacity = on ? 1 : 0;
+    g.position.y = on ? 0.06 : 0.02;
+    g.scale.setScalar(on ? 1.12 : 1);
+  });
   audio.click();
 }
 
 function selectStraw(i) {
   pour.strawColor = i;
   strawMat.color.setHex(STRAW_COLORS[i].hex);
-  strawPickers.forEach((g, k) => (g.userData.pick.ring.material.opacity = k === i ? 0.75 : 0));
+  strawPickers.forEach((g, k) => {
+    const on = k === i;
+    g.userData.pick.ring.material.opacity = on ? 1 : 0;
+    g.position.y = on ? 0.06 : 0.02;
+    g.scale.setScalar(on ? 1.12 : 1);
+  });
   audio.click();
 }
 
@@ -2617,7 +2677,10 @@ function resetAll() {
   cupJuice.visible = false;
   strawGroup.visible = false;
   stream.visible = false;
+  pourDrops.forEach((d) => (d.visible = false));
+  cupSplash.visible = false;
   pourSurface.visible = false;
+  liquidMat.opacity = 0.9;
   surface.visible = false;
   meniscus.visible = false;
   cupPickers.forEach((g) => (g.visible = false));
@@ -3091,6 +3154,10 @@ function animate() {
   if (pour.active) {
     jarPivot.rotation.x += (pour.tiltGoal - jarPivot.rotation.x) * Math.min(1, dt * 9);
     const tiltedNow = jarPivot.rotation.x > 0.06;
+    const tiltK = Math.min(1, jarPivot.rotation.x / 0.5);
+    liquidMat.opacity = 0.9 - 0.42 * tiltK;
+    liquidMat.roughness = 0.09 + 0.05 * tiltK;
+    liquidMat.envMapIntensity = 1.15 + 0.35 * tiltK;
     // سطح السائل يفضل أفقي في العالم؛ بنخفي الأشكال المايلة اللي بتطلع برّه الجلاس
     surface.visible = !tiltedNow && state.level > 0.03;
     meniscus.visible = !tiltedNow && state.level > 0.03;
@@ -3134,6 +3201,22 @@ function animate() {
       stream.position.copy(a).add(dir.clone().multiplyScalar(0.5));
       stream.scale.set(1, len, 1);
       stream.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+
+      pourDrops.forEach((d) => {
+        d.visible = true;
+        d.userData.t += dt * 1.6;
+        if (d.userData.t > 1) d.userData.t -= 1;
+        d.position.lerpVectors(a, b, d.userData.t);
+        d.position.x += Math.sin(d.userData.t * 12) * 0.008;
+        d.position.z += Math.cos(d.userData.t * 10) * 0.006;
+        d.scale.setScalar(0.6 + d.userData.t * 0.9);
+      });
+      cupSplash.visible = true;
+      cupSplash.material.opacity = 0.18 + 0.12 * Math.sin(t * 14);
+      cupSplash.scale.setScalar(0.9 + 0.25 * Math.sin(t * 9));
+    } else {
+      pourDrops.forEach((d) => (d.visible = false));
+      cupSplash.visible = false;
     }
   }
 
