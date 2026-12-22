@@ -10,8 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="عصير حربي" />
 <meta name="description" content="عصير حربي — لعبة خلاط عصير ثري دي: اختار الفواكه، اعصرها، واطلب كوبك على واتساب." />
 <title>عصير حربي — خلّاط العصير</title>
+<link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon-192.png" sizes="192x192" />
 <link rel="icon" href="icon-512.png" sizes="512x512" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -625,7 +627,7 @@ body{
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="pourBtn" class="btn primary" hidden>صب العصير</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v53</span>
+    <span class="ver" id="ver">v54</span>
   </footer>
 </div>
 
@@ -1301,7 +1303,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v53';
+const BUILD_VERSION = 'v54';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
