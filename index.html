@@ -127,7 +127,9 @@ body{
   width:100%;
   height:100%;
   display:block;
-  touch-action:manipulation;
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
 }
 
 .hint{
@@ -443,8 +445,9 @@ body{
 
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
+    <button id="pourBtn" class="btn primary" hidden>صب العصير</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v48</span>
+    <span class="ver" id="ver">v49</span>
   </footer>
 </div>
 
@@ -1099,7 +1102,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v48';
+const BUILD_VERSION = 'v49';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1347,6 +1350,7 @@ const BLADE_Y = JAR_BOTTOM + 0.11;
 
 /* ================= dom ================= */
 const canvas = document.getElementById('scene');
+const pourBtn = document.getElementById('pourBtn');
 const stage = document.getElementById('stage');
 const trayEl = document.getElementById('fruits');
 const hintEl = document.getElementById('hint');
@@ -2244,7 +2248,7 @@ pourSurface.visible = false;
 jarTilt.add(pourSurface);
 pourSurface.matrixAutoUpdate = true;
 
-const pour = { active: false, tilt: 0, tiltGoal: 0, fill: 0, streaming: false, done: false, cupStyle: 0, strawColor: 0, levelFloor: 0.08 };
+const pour = { active: false, tilt: 0, tiltGoal: 0, fill: 0, streaming: false, done: false, cupStyle: 0, strawColor: 0, levelFloor: 0.08, auto: false };
 cupGroup.visible = false;
 
 
@@ -2586,6 +2590,7 @@ function enterPour() {
   pour.done = false;
   pour.streaming = false;
   pour.tiltGoal = 0;
+  pour.auto = false;
   jarPivot.rotation.x = 0;
   // منخليش الجرة تفضى خالص: يفضل فيها عصير باين وهي مايلة
   pour.levelFloor = Math.max(0.2, state.level * 0.45);
@@ -2624,9 +2629,11 @@ function enterPour() {
   });
 
   hintEl.classList.remove('gone');
-  hintEl.textContent = 'اسحب الجرة على الكوب عشان تصب';
+  hintEl.textContent = 'اسحب لتحت أو دوس صب العصير';
   blendBtn.textContent = 'اعصر';
   blendBtn.disabled = true;
+  blendBtn.hidden = true;
+  pourBtn.hidden = false;
   resetBtn.disabled = false;
 }
 
@@ -2639,6 +2646,9 @@ function updateCupLevel() {
 
 function finishPour() {
   pour.done = true;
+  pour.auto = false;
+  pourBtn.hidden = true;
+  blendBtn.hidden = false;
   pour.streaming = false;
   stream.visible = false;
   audio.pourStop();
@@ -2733,6 +2743,9 @@ function resetAll() {
   pour.fill = 0;
   pour.tiltGoal = 0;
   pourDrag = null;
+  pour.auto = false;
+  pourBtn.hidden = true;
+  blendBtn.hidden = false;
   jarPivot.rotation.x = 0;
   jarPivot.position.y = JAR_BOTTOM;
   cupGroup.visible = false;
@@ -2963,6 +2976,12 @@ function openWhatsApp() {
 
 /* ================= events ================= */
 blendBtn.addEventListener('click', startBlend);
+pourBtn.addEventListener('click', () => {
+  if (!pour.active || pour.done) return;
+  pour.auto = true;
+  pour.tiltGoal = 0.24;
+  audio.pourStart();
+});
 resetBtn.addEventListener('click', resetAll);
 orderBtn.disabled = !WHATSAPP_NUMBER;
 orderBtn.addEventListener('click', openWhatsApp);
@@ -2982,34 +3001,33 @@ let pourDrag = null;
 
 stage.addEventListener('pointerdown', (e) => {
   downPoint = { x: e.clientX, y: e.clientY };
-  if (!pour.active || pour.done) return;
-  const rect = canvas.getBoundingClientRect();
-  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(jarTilt.children, true);
-  if (hit.length) {
-    pourDrag = { x: e.clientX, y: e.clientY };
-    canvas.style.cursor = 'grabbing';
-  }
+  if (!pour.active || pour.done || pour.auto) return;
+  // أي سحب في أي حتة من المشهد بيميّل الجرة — مش لازم صباعك يجيب الجلاس نفسه
+  pourDrag = { x: e.clientX, y: e.clientY };
+  canvas.style.cursor = 'grabbing';
+  if (e.cancelable) e.preventDefault();
 });
 
 stage.addEventListener('pointermove', (e) => {
   if (!pourDrag) return;
+  if (e.cancelable) e.preventDefault();
   const dy = e.clientY - pourDrag.y;
-  pour.tiltGoal = Math.min(1, Math.max(0, dy / 140)) * 0.24;
+  const dx = e.clientX - pourDrag.x;
+  // نازل لتحت أو ساحب ناحية الكوب (شمال) — الاتنين بيميّلوا
+  const pull = Math.max(dy, -dx);
+  pour.tiltGoal = Math.min(1, Math.max(0, pull / 90)) * 0.24;
 });
 
 stage.addEventListener('pointercancel', () => {
   pourDrag = null;
-  pour.tiltGoal = 0;
+  if (!pour.auto) pour.tiltGoal = 0;
   canvas.style.cursor = '';
 });
 
 stage.addEventListener('pointerup', (e) => {
   if (pourDrag) {
     pourDrag = null;
-    pour.tiltGoal = 0;
+    if (!pour.auto) pour.tiltGoal = 0;
     canvas.style.cursor = '';
     return;
   }
@@ -3215,6 +3233,7 @@ function animate() {
   }
   // ---- مرحلة الصب ----
   if (pour.active) {
+    if (pour.auto && !pour.done) pour.tiltGoal = 0.24;
     jarPivot.rotation.x += (pour.tiltGoal - jarPivot.rotation.x) * Math.min(1, dt * 9);
     const tiltedNow = jarPivot.rotation.x > 0.06;
     const tiltK = Math.min(1, jarPivot.rotation.x / 0.24);
