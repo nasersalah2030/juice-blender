@@ -444,7 +444,7 @@ body{
   <footer class="actions">
     <button id="blend" class="btn primary" disabled>اعصر</button>
     <button id="reset" class="btn ghost" disabled>مسح</button>
-    <span class="ver" id="ver">v44</span>
+    <span class="ver" id="ver">v45</span>
   </footer>
 </div>
 
@@ -1099,7 +1099,7 @@ function defOf(id) {
 
 /* ================= config ================= */
 // رقم المحل على واتساب بصيغة دولية من غير + (01000540136)
-const BUILD_VERSION = 'v44';
+const BUILD_VERSION = 'v45';
 const WHATSAPP_NUMBER = '201000540136';
 const MAX_FRUITS = 9;
 
@@ -1848,10 +1848,10 @@ function surfaceTexture() {
   c.width = c.height = 256;
   const ctx = c.getContext('2d');
   const base = ctx.createRadialGradient(112, 100, 8, 128, 128, 128);
-  base.addColorStop(0, '#ffffff');
-  base.addColorStop(0.55, '#f6f2ec');
-  base.addColorStop(0.86, '#d9cdbe');
-  base.addColorStop(1, '#b9a894');
+  base.addColorStop(0, '#ffe2b4');
+  base.addColorStop(0.5, '#ffc478');
+  base.addColorStop(0.85, '#e79a44');
+  base.addColorStop(1, '#c2792c');
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 256, 256);
   // انعكاس النور على السطح (لمعة طويلة مايلة)
@@ -1860,8 +1860,8 @@ function surfaceTexture() {
   ctx.rotate(-0.5);
   const hl = ctx.createLinearGradient(-90, 0, 90, 0);
   hl.addColorStop(0, 'rgba(255,255,255,0)');
-  hl.addColorStop(0.45, 'rgba(255,255,255,0.85)');
-  hl.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+  hl.addColorStop(0.45, 'rgba(255,255,255,0.6)');
+  hl.addColorStop(0.55, 'rgba(255,255,255,0.6)');
   hl.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = hl;
   ctx.beginPath();
@@ -2062,7 +2062,7 @@ function cupMaterial(style) {
 }
 
 const CUP_SCALE = 0.88;
-const CUP_Z = 1.28;
+const CUP_Z = 1.14;
 const CUP_TOP_Y = CUP_H * CUP_SCALE;
 const cupGroup = new THREE.Group();
 cupGroup.position.set(0, 0, CUP_Z);
@@ -2160,14 +2160,14 @@ const strawPickers = [];
 
 // قوسين واضحين على يمين وشمال الكوب الأساسي، بعيد عن الكوب وعن زرار العصير
 const PICK_CUP_SPOTS = [
-  [-0.48, 1.22],
-  [-0.64, 0.95],
-  [-0.62, 0.57],
+  [-0.52, 0.95],
+  [-0.68, 0.71],
+  [-0.60, 0.44],
 ];
 const PICK_STRAW_SPOTS = [
-  [0.48, 1.22],
-  [0.64, 0.95],
-  [0.62, 0.57],
+  [0.52, 0.95],
+  [0.68, 0.71],
+  [0.60, 0.44],
 ];
 
 CUP_STYLES.forEach((style, i) => {
@@ -2592,6 +2592,7 @@ function enterPour() {
   pour.levelFloor = Math.max(0.16, state.level * 0.42);
   pour.rate = 1.06 / Math.max(0.12, state.level - pour.levelFloor);
 
+  camDistGoal = camBaseDist * 1.07;
   cupGroup.visible = true;
   cupJuice.visible = false;
   strawGroup.visible = false;
